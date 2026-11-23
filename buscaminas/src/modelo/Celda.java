@@ -58,7 +58,7 @@ public class Celda {
     public void setMina(boolean esMina) {this.esMina = esMina;}
     public boolean estaRevelada() {return this.revelada;}
     public boolean tieneBandera() {return this.marcadaBandera;}
-    public int getMinasAdyaacentes() {return this.minasAdyacentes;}
-    public  void setMinasAdyacentes(int minasAdyacentes) {this.minasAdyacentes = minasAdyacentes;}
+    public int getMinasAdyacentes() {return this.minasAdyacentes;}
+    public void setMinasAdyacentes(int minasAdyacentes) {this.minasAdyacentes = minasAdyacentes;}
     public boolean estaDesactivada() {return desactivada;}
 }
