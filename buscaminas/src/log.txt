@@ -1,1 +1,3 @@
 [2026-11-22 22:15:32] [INFORMEACION] Inicio de sesion exitoso: hsajkdsa Dificultad Nivel: Principiante (8x8)
+[2026-11-22 22:26:14] [INFORMEACION] Inicio de sesion exitoso: Caleb Dificultad Nivel: Principiante (8x8)
+[2026-11-22 22:26:18] [JUEGO] Caleb abrio casilla en 2 2
