@@ -36,7 +36,7 @@ public class VentanaLogin extends JFrame{
         super("BucaminasHeores ^^  Acceso ^^ ");
         setLayout(new BorderLayout(15, 15));
 
-        etiquetaTitulo = new JLabel("BOMBA - HEROES", SwingConstants.CENTER);   
+        etiquetaTitulo = new JLabel("Buscaminas - HEROES", SwingConstants.CENTER);   
         etiquetaTitulo.setFont(new Font("SansSerif", Font.BOLD, 18));
         etiquetaTitulo.setForeground(new Color(25, 42, 86));
         add(etiquetaTitulo, BorderLayout.NORTH);
@@ -64,5 +64,47 @@ public class VentanaLogin extends JFrame{
         panelBotones.add(botonIngresar);
         panelBotones.add(botonLimpiar);
         add(panelBotones, BorderLayout.SOUTH);
+
+        ManejadorLogin manejador = new ManejadorLogin();
+        botonIngresar.addActionListener(manejador);
+        botonLimpiar.addActionListener(manejador);
+        campoContrasenia.addActionListener(manejador);
+    }
+    private class ManejadorLogin implements java.awt.event.ActionListener {
+        @Override
+        public void actionPerformed(java.awt.event.ActionEvent evento) {
+
+           
+            if (evento.getSource() == botonLimpiar) {
+                campoUsuario.setText("");
+                campoContrasenia.setText("");
+                comboDificultad.setSelectedIndex(0);
+                campoUsuario.requestFocus(); 
+            } 
+
+            else if (evento.getSource() == botonIngresar || evento.getSource() == campoContrasenia) {
+                String usuario = campoUsuario.getText().trim();
+                String contrasenia = new String(campoContrasenia.getPassword());
+                String nivel = (String) comboDificultad.getSelectedItem();
+
+                if (usuario.isEmpty() || contrasenia.isEmpty()) {
+                    javax.swing.JOptionPane.showMessageDialog(
+                        VentanaLogin.this,
+                        "Por favor, completa tu usuario y contraseña.",
+                        "Campos incompletos",
+                        javax.swing.JOptionPane.WARNING_MESSAGE
+                    );
+                    return;
+                }
+
+                // Si todo está lleno, mensaje de éxito:
+                javax.swing.JOptionPane.showMessageDialog(
+                    VentanaLogin.this,
+                    "¡Bienvenido, " + usuario + "!\nDificultad: " + nivel,
+                    "Acceso Concedido",
+                    javax.swing.JOptionPane.INFORMATION_MESSAGE
+                );
+            }
+        }
     }
 }
