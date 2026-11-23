@@ -1,4 +1,5 @@
 package Vista;
+import Permanencia.GestorLog;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -90,17 +91,18 @@ public class VentanaLogin extends JFrame{
                 if (usuario.isEmpty() || contrasenia.isEmpty()) {
                     javax.swing.JOptionPane.showMessageDialog(
                         VentanaLogin.this,
-                        "Por favor, completa tu usuario y contraseña.",
+                        "Por favor completa tu usuario por favor compadre",
                         "Campos incompletos",
                         javax.swing.JOptionPane.WARNING_MESSAGE
-                    );
+                    );                    
                     return;
-                }
 
-                // Si todo está lleno, mensaje de éxito:
+                }
+                GestorLog.registrarAcceso(usuario, nivel);
+
                 javax.swing.JOptionPane.showMessageDialog(
                     VentanaLogin.this,
-                    "¡Bienvenido, " + usuario + "!\nDificultad: " + nivel,
+                    "¡Bienvenido, " + usuario + "Dificultad: " + nivel,
                     "Acceso Concedido",
                     javax.swing.JOptionPane.INFORMATION_MESSAGE
                 );

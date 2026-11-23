@@ -11,6 +11,6 @@ public class App {
         ventana.setSize(440, 260);          
         ventana.setLocationRelativeTo(null); 
         ventana.setResizable(false);                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
-        ventana.setVisible(true);            // ¡La hace visible!
+        ventana.setVisible(true);           
     }
 }
