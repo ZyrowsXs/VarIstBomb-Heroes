@@ -42,10 +42,10 @@ public class VentanaLogin extends JFrame{
         add(etiquetaTitulo, BorderLayout.NORTH);
 
         panelFormulario = new JPanel(new GridLayout(3, 2, 10, 12));
-        etiquetaUsuario = new JLabel("Nombre del Jugador:");
+        etiquetaUsuario = new JLabel("Nommbre del usuario");
         campoUsuario = new JTextField(15);
-        campoUsuario.setToolTipText("Ingresa tu nickname");
-        etiquetaContra = new JLabel("Contraseña o PIN:");
+        campoUsuario.setToolTipText("Ingresa tu nick");
+        etiquetaContra = new JLabel("Contraseña ");
         campoContrasenia = new JPasswordField(15);
         campoContrasenia.setToolTipText("Ingresa tu clave");
         etiquetaDificultad = new JLabel("Dificultad inicial:");
