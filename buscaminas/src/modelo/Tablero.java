@@ -1,17 +1,21 @@
 package modelo;
 
+import java.io.Serializable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Queue;
 
-public class Tablero {
+public class Tablero implements Serializable{
+    private static final long serialVersionUID = 1L;
+
     private int filas;
     private int columnas;
     private int totalMinas;
     private Celda[][] celdas;
     private int celdasReveladas;
+    private int minasDesactivadas;
 
     private static final int[][] DIRECCIONES = {
         {-1,-1},{-1,0},{-1,1},
@@ -26,6 +30,7 @@ public class Tablero {
         this.totalMinas = totalMinas;
         this.celdas = new Celda[this.filas][this.columnas];
         this.celdasReveladas = 0;
+        this.minasDesactivadas = 0;
         crearCeldasVacias();
     }
 
@@ -64,7 +69,7 @@ public class Tablero {
         for (int i = 0; i<minasASembrar;i++)
         {
             int[] coord = candidatas.get(i);
-            celdas[coord[0]][coord[1]].setMina(true);
+            celdas[coord[0]][coord[1]].setEsMina(true);
         }
     }
     
@@ -75,6 +80,8 @@ public class Tablero {
             {
                 if(!celdas[f][c].esMina()){
                     celdas[f][c].setMinasAdyacentes(contarMinasAdyacentes(f,c));
+                }else{
+                    celdas[f][c].setMinasAdyacentes(-1);
                 }
             }
         }
@@ -100,13 +107,12 @@ public class Tablero {
             return modificadas;
         }
         Queue<Celda> cola = new ArrayDeque<>();
-        celdas[f][c].revelar();
-        if (!celdas[f][c].esMina())
-        {
-            this.celdasReveladas ++;
+
+        if (celdas[f][c].revelar()) {
+            celdasReveladas++;
+            modificadas.add(celdas[f][c]);
+            cola.offer(celdas[f][c]);
         }
-        modificadas.add(celdas[f][c]);
-        cola.offer(celdas[f][c]); // agrega al final de la cola
         
         while (!cola.isEmpty()) {
             Celda actual = cola.poll(); //devuelve y elimina el primer elemento
@@ -121,10 +127,11 @@ public class Tablero {
                         Celda vecina = celdas[nf][nc];
                         if(!vecina.estaRevelada() && !vecina.tieneBandera() && !vecina.esMina())
                         {
-                            vecina.revelar();
-                            this.celdasReveladas++;
-                            modificadas.add(vecina);
-                            cola.offer(vecina);
+                            if (vecina.revelar()) {
+                                this.celdasReveladas++;
+                                modificadas.add(vecina);
+                                cola.offer(vecina);
+                            }
                         }
                     }
                 }
@@ -133,14 +140,33 @@ public class Tablero {
         return modificadas;
     }
 
+    public void registrarMinaDesactivada()
+    {
+        this.minasDesactivadas++;
+    }
+
+    public void ocultarCeldas(List<Celda> celdasAOcultar){
+        for(Celda c : celdasAOcultar){
+            if(c.estaRevelada()){
+                c.ocultar();
+                celdasReveladas = Math.max(0,celdasReveladas-1);
+            }
+        }
+    }
+
+    public void revertirMinaDesactivada(){
+        this.minasDesactivadas = Math.max(0,minasDesactivadas-1); 
+    }
+
     public boolean esCoordenadaValida(int f, int c)
     {
         return f >= 0 && f < this.filas && c >= 0 && c<this.columnas; 
     }
 
     public boolean todasSegurasDescubiertas(){
-        int tolaCeldas = this.filas * this.columnas;
-        return celdasReveladas == (tolaCeldas - totalMinas);
+        int minasActivas = totalMinas - minasDesactivadas;
+        int segurasEsperadas = (filas * columnas) - minasActivas;
+        return celdasReveladas >= segurasEsperadas;
     }
 
     public Celda getCelda(int fila, int columna)
@@ -149,8 +175,11 @@ public class Tablero {
     }
 
     public int getFilas() {return this.filas;}
-    public int getColumna() {return  this.columnas;}
+    public int getColumnas() {return  this.columnas;}
     public int getTotalMinas() {return  this.totalMinas;}
+    public int getCeldasReveladas() { return this.celdasReveladas;}
+    public int getMinasActivas() { return this.totalMinas - this.minasDesactivadas; }
+
 
     /*
     public void mostrarTablero()
