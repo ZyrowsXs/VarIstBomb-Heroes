@@ -54,7 +54,7 @@ public class Celda implements Serializable{
             switch (marca) {
                 case NINGUNA -> marca = Marca.BANDERA;
                 case BANDERA -> marca = Marca.INTERROGACION;
-                case INTERROGACION -> marca = Marca.INTERROGACION;
+                case INTERROGACION -> marca = Marca.NINGUNA;
             }
         }
     }

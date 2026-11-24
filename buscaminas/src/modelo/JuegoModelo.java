@@ -6,19 +6,24 @@ import java.util.List;
 
 import excepciones.CeldaYaReveladaException;
 import excepciones.PartidaFinalizadaException;
+import patrones.observer.EventoJuego;
+import patrones.observer.IObservable;
+import patrones.observer.IObserver;
+import patrones.observer.TipoEventoJuego;
+import patrones.strategy.IDificultadStrategy;
 
 public class JuegoModelo implements IObservable {
 
     private Tablero tablero;
     private Heroe heroe;
     private EstadoJuego estado;
-    private IDificultadEstrategy dificultad;
+    private IDificultadStrategy dificultad;
     private List<IObserver> observadores;
     private int tiempoSegundos;
     private int minasRestantes;
     private boolean partidaInciada;
 
-    public JuegoModelo (IDificultadEstrategy dificultad, Heroe hero)
+    public JuegoModelo (IDificultadStrategy dificultad, Heroe hero)
     {
         this.observadores = new ArrayList<>();
         this.dificultad = dificultad;
@@ -109,7 +114,11 @@ public class JuegoModelo implements IObservable {
         notificarObservadores(new EventoJuego(TipoEventoJuego.BANDERA_CAMBIADA, "Marca actualizada.", celda));
         return nueva;
     }
-
     
-
+    public Tablero getTablero() { return tablero; }
+    public Heroe getHeroe() { return heroe; }
+    public EstadoJuego getEstado() { return estado; }
+    public IDificultadStrategy getDificultad() { return dificultad; }
+    public int getTiempoSegundos() { return tiempoSegundos; }
+    public int getMinasRestantes() { return minasRestantes; }
 }

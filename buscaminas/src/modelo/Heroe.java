@@ -1,6 +1,7 @@
 package modelo;
 
 import excepciones.PoderSinEnergiaException;
+import patrones.strategy.IPoderStrategy;
 
 public class Heroe {
     private final String nombre;
@@ -14,7 +15,7 @@ public class Heroe {
     public Heroe(String nombre,String rol, String descripcion,IPoderStrategy poderStrategy, int energiaMaxima)
     {
         this.nombre = nombre;
-        this.descripcion = poderStrategy;
+        this.descripcion = descripcion;
         this.rol = rol;
         this.energiaMaxima = energiaMaxima;
         this.poderStrategy = poderStrategy;
@@ -71,7 +72,7 @@ public class Heroe {
 
     public String getNombre() { return nombre; }
     public String getRol() { return rol; }
-    public String getPasivaDescripcion() { return pasivaDescripcion; }
+    public String getPasivaDescripcion() { return descripcion; }
     public IPoderStrategy getPoderStrategy() { return poderStrategy; }
     public void setPoderStrategy(IPoderStrategy poderStrategy) { this.poderStrategy = poderStrategy; }
     public int getEnergiaActual() { return energiaActual; }
