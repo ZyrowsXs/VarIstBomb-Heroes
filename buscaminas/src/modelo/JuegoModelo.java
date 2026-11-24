@@ -23,7 +23,7 @@ public class JuegoModelo implements IObservable {
     private int minasRestantes;
     private boolean partidaInciada;
 
-    public JuegoModelo (IDificultadStrategy dificultad, Heroe hero)
+    public JuegoModelo (IDificultadStrategy dificultad, Heroe heroe)
     {
         this.observadores = new ArrayList<>();
         this.dificultad = dificultad;
@@ -33,7 +33,7 @@ public class JuegoModelo implements IObservable {
 
     public void reiniciarPartida()
     {
-        this.tablero = new tablero(dificultad.getFilas(), dificultad.getColumnas(), dificultad.getTotalMinas());
+        this.tablero = new Tablero(dificultad.getFilas(), dificultad.getColumnas(), dificultad.getTotalMinas());
         this.estado = EstadoJuego.NO_INICIADO;
         this.tiempoSegundos = 0;
         this.minasRestantes = dificultad.getTotalMinas();
@@ -53,7 +53,7 @@ public class JuegoModelo implements IObservable {
             tablero.inicializar(f, c);
             partidaInciada = true;
             estado = EstadoJuego.EN_PROGRESO;
-            notificarObservadores(new EventoJuego(TipoEventoJuego.PARTIDA_INICIADA, "Partida en curso",null))
+            notificarObservadores(new EventoJuego(TipoEventoJuego.PARTIDA_INICIADA, "Partida en curso",null));
         }
         Celda objetivo = tablero.getCelda(f, c);
         if(objetivo == null)
@@ -76,7 +76,7 @@ public class JuegoModelo implements IObservable {
                 tablero.calcularMinasAdyacentes();
                 minasRestantes = Math.max(0,minasRestantes-1);
                 List<Celda> revEscudo = tablero.descubrirEnCascada(f, c);
-                notificarObservadores(new EventoJuego(TipoEventoJuego.ENERGIA_ACTUALIZADA), "¡Escudo absorbio la explosion!",heroe);
+                notificarObservadores(new EventoJuego(TipoEventoJuego.ENERGIA_ACTUALIZADA, "¡Escudo absorbio la explosion!", heroe));
                 verificarVictoria();
                 return revEscudo;
             }
@@ -113,6 +113,32 @@ public class JuegoModelo implements IObservable {
         }
         notificarObservadores(new EventoJuego(TipoEventoJuego.BANDERA_CAMBIADA, "Marca actualizada.", celda));
         return nueva;
+    }
+
+
+
+
+
+
+
+    // IMPLEMENTACION DE LOS METODOS IOBSERVABLE
+    @Override 
+    public void registrarObservador(IObserver obs)
+    {
+        this.observadores.add(obs);
+    }
+    @Override 
+    public void removerObservador(IObserver obs)
+    {   
+        this.observadores.remove(obs);
+    }
+    @Override 
+    public void notificarObservadores(EventoJuego eventoJuego)
+    {
+        for(IObserver obs : observadores)
+        {
+            obs.actualizar(eventoJuego);
+        }
     }
     
     public Tablero getTablero() { return tablero; }
