@@ -1,6 +1,7 @@
 package patrones.strategy;
 
 import modelo.Heroe;
+import modelo.ResultadoPoder;
 import modelo.Tablero;
 
 /**

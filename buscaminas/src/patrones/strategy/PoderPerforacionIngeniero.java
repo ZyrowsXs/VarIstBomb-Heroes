@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 import modelo.Celda;
 import modelo.Heroe;
+import modelo.ResultadoPoder;
 import modelo.Tablero;
 
 /**
@@ -19,7 +20,7 @@ public class PoderPerforacionIngeniero implements IPoderStrategy {
     @Override
     public ResultadoPoder ejecutar(Tablero tablero, int fila, int col, Heroe heroe) {
         if (tablero == null) {
-            return new ResultadoPoder(false, "Tablero inválido.", Collections.emptyList(), 0, 0, 0);
+            return new ResultadoPoder(false, "Tablero inválido.", Collections.emptyList(), 0);
         }
         Set<Celda> celdasAfectadas = new LinkedHashSet<>();
         int acciones = 0;
@@ -36,22 +37,20 @@ public class PoderPerforacionIngeniero implements IPoderStrategy {
         }
         // Completar hasta 3 acciones seguras en el resto del tablero si hace falta
         for (int f = 0; f < tablero.getFilas() && acciones < MAX_CELDAS; f++) {
-            for (int c = 0; c < tablero.getColumna() && acciones < MAX_CELDAS; c++) {
+            for (int c = 0; c < tablero.getColumnas() && acciones < MAX_CELDAS; c++) {
                 if (intentarRevelarSegura(tablero, tablero.getCelda(f, c), celdasAfectadas)) {
                     acciones++;
                 }
             }
         }
         if (celdasAfectadas.isEmpty()) {
-            return new ResultadoPoder(false, "No hay celdas seguras ocultas disponibles.", Collections.emptyList(), 0, 0, 0);
+            return new ResultadoPoder(false, "No hay celdas seguras ocultas disponibles.", Collections.emptyList(), 0);
         }
         return new ResultadoPoder(
                 true,
                 "Perforación completada: " + celdasAfectadas.size() + " celda(s) segura(s) revelada(s).",
                 new ArrayList<>(celdasAfectadas),
-                0,
-                0,
-                0
+                COSTO_ENERGIA
         );
     }
 

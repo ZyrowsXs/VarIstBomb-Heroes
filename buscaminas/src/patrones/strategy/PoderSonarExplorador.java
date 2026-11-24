@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import modelo.Celda;
 import modelo.Heroe;
+import modelo.ResultadoPoder;
 import modelo.Tablero;
 
 /**
@@ -16,7 +17,7 @@ public class PoderSonarExplorador implements IPoderStrategy {
     @Override
     public ResultadoPoder ejecutar(Tablero tablero, int fila, int col, Heroe heroe) {
         if (tablero == null || !tablero.esCoordenadaValida(fila, col)) {
-            return new ResultadoPoder(false, "Coordenada fuera de rango.", Collections.emptyList(), 0, 0, 0);
+            return new ResultadoPoder(false, "Coordenada fuera de rango.", Collections.emptyList(), 0);
         }
         List<Celda> escaneadas = new ArrayList<>();
         int minasDetectadas = 0;
@@ -37,9 +38,9 @@ public class PoderSonarExplorador implements IPoderStrategy {
                 true,
                 "Sonar completado: " + minasDetectadas + " mina(s) detectada(s) en el área 3x3.",
                 escaneadas,
-                minasDetectadas,
+                COSTO_ENERGIA,
                 0,
-                0
+                true
         );
     }
 

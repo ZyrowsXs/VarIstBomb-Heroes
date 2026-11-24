@@ -2,6 +2,7 @@ package patrones.strategy;
 
 import java.util.Collections;
 import modelo.Heroe;
+import modelo.ResultadoPoder;
 import modelo.Tablero;
 
 /**
@@ -10,20 +11,19 @@ import modelo.Tablero;
 public class PoderRebobinadoCrono implements IPoderStrategy {
     private static final int COSTO_ENERGIA = 45;
     private static final int SEGUNDOS_CONGELADOS = 30;
-    private static final int RECARGAS_DESHACER = 2;
 
     @Override
     public ResultadoPoder ejecutar(Tablero tablero, int fila, int col, Heroe heroe) {
         if (tablero == null) {
-            return new ResultadoPoder(false, "Tablero inválido.", Collections.emptyList(), 0, 0, 0);
+            return new ResultadoPoder(false, "Tablero inválido.", Collections.emptyList(), 0);
         }
         return new ResultadoPoder(
                 true,
-                "Rebobinado temporal: +30s congelados y +2 recargas de deshacer.",
+                "Rebobinado temporal: +30s congelados.",
                 Collections.emptyList(),
-                0,
+                COSTO_ENERGIA,
                 SEGUNDOS_CONGELADOS,
-                RECARGAS_DESHACER
+                false
         );
     }
 

@@ -6,7 +6,7 @@ import modelo.Celda;
 import modelo.EstadoJuego;
 import modelo.Heroe;
 import modelo.JuegoModelo;
-import patrones.strategy.ResultadoPoder;
+import modelo.ResultadoPoder;
 
 /**
  * Comando reversible para activar el poder del héroe sobre una coordenada.
@@ -34,7 +34,7 @@ public class ActivarPoderCommand implements ICommand {
         this.celdasARevertir = new ArrayList<>();
 
         int filas = modelo.getTablero().getFilas();
-        int cols = modelo.getTablero().getColumna();
+        int cols = modelo.getTablero().getColumnas();
         boolean[][] reveladasAntes = new boolean[filas][cols];
         for (int f = 0; f < filas; f++) {
             for (int c = 0; c < cols; c++) {
