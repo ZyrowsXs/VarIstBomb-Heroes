@@ -1,18 +1,15 @@
 package controlador;
 
-import excepciones.PoderSinEnergiaException;
 import modelo.*;
-import patrones.command.*;
-import persistencia.*;
 import javax.swing.*;
 
 
 public class JuegoController {
-    private final JuegoModelo modelo;
+    private final JuegoModel modelo;
     private final GestorComandos gestorCmd;
     private final IPersistenciaDAO dao;
 
-    public JuegoController(JuegoModelo modelo, GestorComandos gestorCmd, IPersistenciaDAO dao){
+    public JuegoController(JuegoModel modelo, GestorComandos gestorCmd, IPersistenciaDAO dao){
         this.modelo = modelo;
         this.gestorCmd = gestorCmd;
         this.dao = dao;
@@ -24,13 +21,7 @@ public class JuegoController {
     }
 
     public void onBanderaClick(int fila, int col){
-        ICommand cmd = new MarcarBanderaCommand(modelo, fila, col);
-        gestorCmd.ejecutarComando(cmd);
-    }
-
-    public void onActivarPoder(int fila, int col) throws PoderSinEnergiaException {
-        ICommand cmd = new ActivarPoderCommand(modelo, fila, col);
-        gestorCmd.ejecutarComando(cmd);
+        modelo.alternarBandera(fila,col);
     }
 
     public void onDeshacer(){
