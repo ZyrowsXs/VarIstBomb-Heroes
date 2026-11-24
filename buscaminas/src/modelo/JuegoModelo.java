@@ -114,13 +114,7 @@ public class JuegoModelo implements IObservable {
         notificarObservadores(new EventoJuego(TipoEventoJuego.BANDERA_CAMBIADA, "Marca actualizada.", celda));
         return nueva;
     }
-
-
-
-
-
-
-
+    
     // IMPLEMENTACION DE LOS METODOS IOBSERVABLE
     @Override 
     public void registrarObservador(IObserver obs)
