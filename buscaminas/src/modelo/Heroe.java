@@ -1,5 +1,9 @@
 package modelo;
 
+import excepciones.PoderSinEnergiaException;
+import patrones.strategy.IPoderStrategy;
+import patrones.strategy.ResultadoPoder;
+
 public class Heroe {
     private final String nombre;
     private final String descripcion;
@@ -11,7 +15,7 @@ public class Heroe {
     public Heroe(String nombre, String descripcion,IPoderStrategy poderStrategy, int energiaMaxima)
     {
         this.nombre = nombre;
-        this.descripcion = poderStrategy;
+        this.descripcion = descripcion;
         this.energiaMaxima = energiaMaxima;
         this.poderStrategy = poderStrategy;
         this.energiaActual = energiaMaxima;
