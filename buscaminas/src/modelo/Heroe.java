@@ -1,17 +1,21 @@
 package modelo;
 
+import excepciones.PoderSinEnergiaException;
+
 public class Heroe {
     private final String nombre;
+    private final String rol;
     private final String descripcion;
     private IPoderStrategy poderStrategy;
     private int energiaActual;
     private final int energiaMaxima;
     private boolean  escudoActivo;
 
-    public Heroe(String nombre, String descripcion,IPoderStrategy poderStrategy, int energiaMaxima)
+    public Heroe(String nombre,String rol, String descripcion,IPoderStrategy poderStrategy, int energiaMaxima)
     {
         this.nombre = nombre;
         this.descripcion = poderStrategy;
+        this.rol = rol;
         this.energiaMaxima = energiaMaxima;
         this.poderStrategy = poderStrategy;
         this.energiaActual = energiaMaxima;
@@ -20,6 +24,10 @@ public class Heroe {
 
     public ResultadoPoder ejecutarPoder(Tablero tablero, int fila, int col)
     {
+        if (poderStrategy == null)
+        {
+            throw new IllegalStateException("El heroe no tiene una estrategia de poder asignada.");
+        }
         if (!tieneEnergiaSuficiente())
         {
             throw new PoderSinEnergiaException(poderStrategy.getCostoEnergia(), this.energiaActual);
@@ -34,7 +42,10 @@ public class Heroe {
 
     public void recargarEnergia(int puntos)
     {
-        this.energiaActual = Math.min(this.energiaMaxima, this.energiaActual + puntos);
+        if (puntos > 0)
+        {
+            this.energiaActual = Math.min(this.energiaMaxima, this.energiaActual + puntos);
+        }
     }
 
     public void consumirEnergia(int costo)
@@ -54,11 +65,22 @@ public class Heroe {
         }
         return false;
     }
+    public void restaudarEscudo(boolean estado){
+        this.escudoActivo = estado;
+    }
 
-    public void setPoderStrategy(IPoderStrategy strategy) { this.poderStrategy = strategy; }
-    public IPoderStrategy getPoderStrategy() { return poderStrategy; }
     public String getNombre() { return nombre; }
+    public String getRol() { return rol; }
+    public String getPasivaDescripcion() { return pasivaDescripcion; }
+    public IPoderStrategy getPoderStrategy() { return poderStrategy; }
+    public void setPoderStrategy(IPoderStrategy poderStrategy) { this.poderStrategy = poderStrategy; }
     public int getEnergiaActual() { return energiaActual; }
     public int getEnergiaMaxima() { return energiaMaxima; }
+    public boolean isEscudoActivo() { return escudoActivo; }
+
+    @Override 
+    public String toString(){
+        return nombre + " (" + rol + ")";
+    }
 }
 
