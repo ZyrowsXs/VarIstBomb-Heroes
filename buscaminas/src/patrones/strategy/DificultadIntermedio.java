@@ -3,7 +3,7 @@ package patrones.strategy;
 /**
  * Dificultad Intermedio: tablero 16x16 con 40 minas.
  */
-public class DificultadIntermedio implements IDificultadStrategy {
+public class DificultadIntermedio extends DificultadBase {
     @Override
     public String getNombre() {
         return "Intermedio";

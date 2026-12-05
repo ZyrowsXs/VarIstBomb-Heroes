@@ -114,6 +114,17 @@ public class JuegoModelo implements IObservable {
         notificarObservadores(new EventoJuego(TipoEventoJuego.BANDERA_CAMBIADA, "Marca actualizada.", celda));
         return nueva;
     }
+
+    public ResultadoPoder activarPoderHeroe(int f, int c)
+    {
+        if (estado == EstadoJuego.VICTORIA || estado == EstadoJuego.DERROTA)
+        {
+            throw new PartidaFinalizadaException(estado.name());
+        }
+        if (!partidaInciada){
+            tablero.inicializar(dificultad,f, c);
+        }
+    }
     
     // IMPLEMENTACION DE LOS METODOS IOBSERVABLE
     @Override 

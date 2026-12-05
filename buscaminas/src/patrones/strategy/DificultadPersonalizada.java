@@ -3,7 +3,7 @@ package patrones.strategy;
 /**
  * Dificultad Personalizada con validación de dimensiones y cantidad de minas.
  */
-public class DificultadPersonalizada implements IDificultadStrategy {
+public class DificultadPersonalizada extends DificultadBase {
     private final int filas;
     private final int columnas;
     private final int totalMinas;

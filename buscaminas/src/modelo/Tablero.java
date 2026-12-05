@@ -3,9 +3,10 @@ package modelo;
 import java.io.Serializable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Queue;
+
+import patrones.strategy.IDificultadStrategy;
 
 public class Tablero implements Serializable{
     private static final long serialVersionUID = 1L;
@@ -44,35 +45,12 @@ public class Tablero implements Serializable{
         }
     }
 
-    public void inicializar(int primerF,int primerC)
+    public void inicializar(IDificultadStrategy estrategia,int primerF,int primerC)
     {
-        sembrarMinasSeguro(primerF, primerC);
+        estrategia.distribuirMinas(this, primerF, primerC);
         calcularMinasAdyacentes();
     }
 
-    private void sembrarMinasSeguro(int pF, int pC)
-    {
-        List<int[]> candidatas = new ArrayList<>();
-        for (int f = 0; f < this.filas; f++)
-        {
-            for(int c = 0; c<this.columnas; c++)
-            {
-                if(Math.abs(f-pF) <= 1 && Math.abs(c-pC) <= 1)
-                {
-                    continue;
-                }
-                candidatas.add(new int[]{f,c});
-            }
-        }
-        Collections.shuffle(candidatas);
-        int minasASembrar = Math.min(this.totalMinas, candidatas.size());
-        for (int i = 0; i<minasASembrar;i++)
-        {
-            int[] coord = candidatas.get(i);
-            celdas[coord[0]][coord[1]].setEsMina(true);
-        }
-    }
-    
     public void calcularMinasAdyacentes(){
         for (int f = 0; f<this.filas;f++)
         {

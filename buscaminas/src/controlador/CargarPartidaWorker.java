@@ -3,7 +3,6 @@ package controlador;
 import modelo.*;
 import patrones.command.*;
 import persistencia.*;
-
 import javax.swing.*;
 import java.util.List;
 import java.util.function.Consumer;
