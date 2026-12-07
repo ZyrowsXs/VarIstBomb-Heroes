@@ -13,7 +13,7 @@ public class DificultadBase  implements IDificultadStrategy{
         List<int[]> candidatas = new ArrayList<>();
         for (int f = 0; f < tablero.getFilas(); f++)
         {
-            for(int c = 0; f < tablero.getColumnas(); c++)
+            for(int c = 0; c < tablero.getColumnas(); c++)
             {
                 if(Math.abs(f - primerF) <= 1 && Math.abs(c - primerC) <= 1)
                 {

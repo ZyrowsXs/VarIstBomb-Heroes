@@ -1,18 +1,23 @@
 package modelo;
 
+import java.io.Serializable;
+
 import excepciones.PoderSinEnergiaException;
 import patrones.strategy.IPoderStrategy;
 
-public class Heroe {
+public class Heroe implements Serializable {
+    private static final long serialVersionUID = 1L;
     private final String nombre;
     private final String rol;
     private final String descripcion;
-    private IPoderStrategy poderStrategy;
+    private transient IPoderStrategy poderStrategy;
     private int energiaActual;
     private final int energiaMaxima;
     private boolean  escudoActivo;
 
-    public Heroe(String nombre,String rol, String descripcion,IPoderStrategy poderStrategy, int energiaMaxima)
+    public Heroe(String nombre,String rol, String descripcion,IPoderStrategy poderStrategy, int energiaMaxima,
+        boolean tieneEscudoIncial
+    )
     {
         this.nombre = nombre;
         this.descripcion = descripcion;
@@ -20,7 +25,7 @@ public class Heroe {
         this.energiaMaxima = energiaMaxima;
         this.poderStrategy = poderStrategy;
         this.energiaActual = energiaMaxima;
-        this.escudoActivo = nombre.contains("Zapador");
+        this.escudoActivo = tieneEscudoIncial;
     }
 
     public ResultadoPoder ejecutarPoder(Tablero tablero, int fila, int col)
@@ -55,7 +60,7 @@ public class Heroe {
     }
 
     public boolean tieneEnergiaSuficiente(){
-        return this.energiaActual >= this.poderStrategy.getCostoEnergia();
+        return poderStrategy != null && this.energiaActual >= this.poderStrategy.getCostoEnergia();
     }
 
     public boolean consumirEscudo(){
@@ -66,7 +71,7 @@ public class Heroe {
         }
         return false;
     }
-    public void restaudarEscudo(boolean estado){
+    public void restaurarEscudo(boolean estado){
         this.escudoActivo = estado;
     }
 

@@ -3,7 +3,6 @@ package patrones.command;
 import java.util.ArrayList;
 import java.util.List;
 import modelo.Celda;
-import modelo.EstadoJuego;
 import modelo.Heroe;
 import modelo.JuegoModelo;
 import modelo.ResultadoPoder;
@@ -15,7 +14,6 @@ public class ActivarPoderCommand implements ICommand {
     private final JuegoModelo modelo;
     private final int fila;
     private final int col;
-    private EstadoJuego estadoAnterior;
     private int energiaAntes;
     private List<Celda> celdasARevertir;
 
@@ -28,7 +26,6 @@ public class ActivarPoderCommand implements ICommand {
 
     @Override
     public void ejecutar() {
-        this.estadoAnterior = modelo.getEstado();
         Heroe heroe = modelo.getHeroe();
         this.energiaAntes = heroe != null ? heroe.getEnergiaActual() : 0;
         this.celdasARevertir = new ArrayList<>();
@@ -42,7 +39,7 @@ public class ActivarPoderCommand implements ICommand {
             }
         }
 
-        ResultadoPoder res = modelo.activarPoder(fila, col);
+        ResultadoPoder res = modelo.activarPoderHeroe(fila, col);
         if (res != null && res.isExito()) {
             for (Celda c : res.getCeldasAfectadas()) {
                 if (!reveladasAntes[c.getFila()][c.getColumna()] && c.estaRevelada()) {
@@ -54,7 +51,7 @@ public class ActivarPoderCommand implements ICommand {
 
     @Override
     public void deshacer() {
-        modelo.revertirCeldas(celdasARevertir, estadoAnterior);
+        modelo.revertirDescubrimiento(celdasARevertir, 0);
         Heroe heroe = modelo.getHeroe();
         if (heroe != null) {
             int faltante = energiaAntes - heroe.getEnergiaActual();

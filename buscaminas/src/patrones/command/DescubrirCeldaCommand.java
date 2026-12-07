@@ -14,7 +14,7 @@ public class DescubrirCeldaCommand implements ICommand {
     private final int fila;
     private final int col;
     private List<Celda> celdasAfectadas;
-    private EstadoJuego estadoAnterior;
+    private int energiaGanada;
 
     public DescubrirCeldaCommand(JuegoModelo modelo, int fila, int col) {
         this.modelo = modelo;
@@ -25,13 +25,15 @@ public class DescubrirCeldaCommand implements ICommand {
 
     @Override
     public void ejecutar() {
-        this.estadoAnterior = modelo.getEstado();
+        int energiaAntes = modelo.getHeroe().getEnergiaActual();
         this.celdasAfectadas = modelo.descubrirCelda(fila, col);
+        int energiaDespues = modelo.getHeroe().getEnergiaActual();
+        this.energiaGanada = Math.max(0,energiaDespues-energiaAntes);
     }
 
     @Override
     public void deshacer() {
-        modelo.revertirCeldas(celdasAfectadas, estadoAnterior);
+        modelo.revertirDescubrimiento(celdasAfectadas, energiaGanada);
     }
 
     @Override

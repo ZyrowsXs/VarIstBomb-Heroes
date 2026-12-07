@@ -34,6 +34,7 @@ public class Celda implements Serializable{
         if(!this.revelada && this.marca != Marca.BANDERA)
         {
             this.revelada = true;
+            this.marca = Marca.NINGUNA;
             return true;
         }
         return false;

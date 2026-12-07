@@ -11,14 +11,14 @@ import patrones.strategy.IDificultadStrategy;
 public class Tablero implements Serializable{
     private static final long serialVersionUID = 1L;
 
-    private int filas;
-    private int columnas;
-    private int totalMinas;
-    private Celda[][] celdas;
+    private final int filas;
+    private final int columnas;
+    private final int totalMinas;
+    private final Celda[][] celdas;
     private int celdasReveladas;
     private int minasDesactivadas;
 
-    private static final int[][] DIRECCIONES = {
+    public static final int[][] DIRECCIONES = {
         {-1,-1},{-1,0},{-1,1},
         {0,-1},        {0,1},
         {1,-1}, {1,0}, {1,1}
