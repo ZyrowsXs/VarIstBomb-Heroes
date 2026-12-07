@@ -1,6 +1,11 @@
 package controlador;
 
 import modelo.*;
+import patrones.command.DescubrirCeldaCommand;
+import patrones.command.GestorComandos;
+import patrones.command.ICommand;
+import persistencia.IPersistenciaDAO;
+
 import javax.swing.*;
 
 
