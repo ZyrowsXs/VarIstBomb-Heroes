@@ -18,6 +18,8 @@ import javax.swing.SwingConstants;
 
 public class VentanaLogin extends JFrame {
 
+    private boolean oscuro;
+
     private final JLabel etiquetaTitulo;
     private final JLabel etiquetaUsuario;
     private final JLabel etiquetaContra;
@@ -31,17 +33,18 @@ public class VentanaLogin extends JFrame {
 
     private final JButton botonIngresar;
     private final JButton botonLimpiar;
+    private final JButton botonTema;
 
     private final JPanel panelFormulario;
     private final JPanel panelBotones;
 
     public VentanaLogin() {
         super("buscaminas heroes acceso");
+        this.oscuro = false;
         setLayout(new BorderLayout(15, 15));
 
         etiquetaTitulo = new JLabel("buscaminas heroes", SwingConstants.CENTER);
         etiquetaTitulo.setFont(new Font("SansSerif", Font.BOLD, 18));
-        etiquetaTitulo.setForeground(new Color(25, 42, 86));
         add(etiquetaTitulo, BorderLayout.NORTH);
 
         panelFormulario = new JPanel(new GridLayout(4, 2, 10, 12));
@@ -82,24 +85,82 @@ public class VentanaLogin extends JFrame {
         panelFormulario.add(comboHeroe);
         add(panelFormulario, BorderLayout.CENTER);
 
-        panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
+        panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 10));
         botonIngresar = new JButton("iniciar partida");
         botonLimpiar = new JButton("limpiar");
+        botonTema = new JButton("tema oscuro");
         panelBotones.add(botonIngresar);
         panelBotones.add(botonLimpiar);
+        panelBotones.add(botonTema);
         add(panelBotones, BorderLayout.SOUTH);
+
+        aplicarTema();
 
         ManejadorLogin manejador = new ManejadorLogin();
         botonIngresar.addActionListener(manejador);
         botonLimpiar.addActionListener(manejador);
+        botonTema.addActionListener(manejador);
         campoContrasenia.addActionListener(manejador);
+    }
+
+    private void aplicarTema() {
+        if (oscuro) {
+            Color fondo = new Color(35, 39, 46);
+            Color caja = new Color(55, 60, 70);
+            Color texto = Color.WHITE;
+
+            getContentPane().setBackground(fondo);
+            panelFormulario.setBackground(fondo);
+            panelBotones.setBackground(fondo);
+
+            etiquetaTitulo.setForeground(new Color(130, 170, 255));
+            etiquetaUsuario.setForeground(texto);
+            etiquetaContra.setForeground(texto);
+            etiquetaDificultad.setForeground(texto);
+            etiquetaHeroe.setForeground(texto);
+
+            campoUsuario.setBackground(caja);
+            campoUsuario.setForeground(texto);
+            campoUsuario.setCaretColor(texto);
+
+            campoContrasenia.setBackground(caja);
+            campoContrasenia.setForeground(texto);
+            campoContrasenia.setCaretColor(texto);
+
+            botonTema.setText("tema claro");
+        } else {
+            Color fondo = new Color(240, 240, 240);
+
+            getContentPane().setBackground(fondo);
+            panelFormulario.setBackground(fondo);
+            panelBotones.setBackground(fondo);
+
+            etiquetaTitulo.setForeground(new Color(25, 42, 86));
+            etiquetaUsuario.setForeground(Color.BLACK);
+            etiquetaContra.setForeground(Color.BLACK);
+            etiquetaDificultad.setForeground(Color.BLACK);
+            etiquetaHeroe.setForeground(Color.BLACK);
+
+            campoUsuario.setBackground(Color.WHITE);
+            campoUsuario.setForeground(Color.BLACK);
+            campoUsuario.setCaretColor(Color.BLACK);
+
+            campoContrasenia.setBackground(Color.WHITE);
+            campoContrasenia.setForeground(Color.BLACK);
+            campoContrasenia.setCaretColor(Color.BLACK);
+
+            botonTema.setText("tema oscuro");
+        }
     }
 
     private class ManejadorLogin implements java.awt.event.ActionListener {
         @Override
         public void actionPerformed(java.awt.event.ActionEvent evento) {
 
-            if (evento.getSource() == botonLimpiar) {
+            if (evento.getSource() == botonTema) {
+                oscuro = !oscuro;
+                aplicarTema();
+            } else if (evento.getSource() == botonLimpiar) {
                 campoUsuario.setText("");
                 campoContrasenia.setText("");
                 comboDificultad.setSelectedIndex(0);
@@ -144,7 +205,7 @@ public class VentanaLogin extends JFrame {
                             JOptionPane.showMessageDialog(VentanaLogin.this, "valores fuera de rango", "error", JOptionPane.ERROR_MESSAGE);
                             return;
                         }
-                    } catch (Exception ex) {
+                    } catch (NumberFormatException ex) {
                         JOptionPane.showMessageDialog(VentanaLogin.this, "ingresa solo numeros validos", "error", JOptionPane.ERROR_MESSAGE);
                         return;
                     }
@@ -159,7 +220,7 @@ public class VentanaLogin extends JFrame {
                     JOptionPane.INFORMATION_MESSAGE
                 );
 
-                VentanaJuego juego = new VentanaJuego(usuario, heroe, f, c, minas);
+                VentanaJuego juego = new VentanaJuego(usuario, heroe, f, c, minas, oscuro);
                 juego.setVisible(true);
                 VentanaLogin.this.dispose();
             }
