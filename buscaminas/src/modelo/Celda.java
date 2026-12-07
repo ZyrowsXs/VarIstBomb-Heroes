@@ -34,6 +34,7 @@ public class Celda implements Serializable{
         if(!this.revelada && this.marca != Marca.BANDERA)
         {
             this.revelada = true;
+            this.marca = Marca.NINGUNA;
             return true;
         }
         return false;
@@ -54,7 +55,7 @@ public class Celda implements Serializable{
             switch (marca) {
                 case NINGUNA -> marca = Marca.BANDERA;
                 case BANDERA -> marca = Marca.INTERROGACION;
-                case INTERROGACION -> marca = Marca.INTERROGACION;
+                case INTERROGACION -> marca = Marca.NINGUNA;
             }
         }
     }

@@ -3,7 +3,7 @@ package patrones.strategy;
 /**
  * Dificultad Principiante: tablero 8x8 con 10 minas.
  */
-public class DificultadPrincipiante implements IDificultadStrategy {
+public class DificultadPrincipiante extends DificultadBase {
     @Override
     public String getNombre() {
         return "Principiante";

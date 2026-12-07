@@ -3,7 +3,7 @@ package patrones.strategy;
 /**
  * Dificultad Experto: tablero 16x30 con 99 minas.
  */
-public class DificultadExperto implements IDificultadStrategy {
+public class DificultadExperto extends DificultadBase {
     @Override
     public String getNombre() {
         return "Experto";

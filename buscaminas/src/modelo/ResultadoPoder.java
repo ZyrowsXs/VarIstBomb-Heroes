@@ -10,14 +10,14 @@ public class ResultadoPoder {
     private final int segundosCongelados;
     private final boolean esEscaneoVisual;
 
-    public ResultadoPoder(boolean exito, String mensaje, List<Celda> celdasAfectadas , int energiaConsumida, int segundosCongeladosm
+    public ResultadoPoder(boolean exito, String mensaje, List<Celda> celdasAfectadas , int energiaConsumida, int segundosCongelados
         , boolean esEscaneoVisual)
     {
         this.exito = exito;
         this.mensaje = mensaje;
         this.celdasAfectadas = celdasAfectadas;
         this.energiaConsumida = energiaConsumida;
-        this.segundosCongelados = segundosCongeladosm;
+        this.segundosCongelados = segundosCongelados;
         this.esEscaneoVisual = esEscaneoVisual;
     }
 
@@ -29,7 +29,7 @@ public class ResultadoPoder {
     public boolean isExito() {return exito;}
     public String getMensaje() {return mensaje;}
     public List<Celda> getCeldasAfectadas() {return celdasAfectadas;}
-    public int getEnergiaCosumida() {return energiaConsumida;}
+    public int getEnergiaConsumida() {return energiaConsumida;}
     public int getSegundosCongelados() {return  segundosCongelados;}
     public boolean isEsEscaneoVisual() {return esEscaneoVisual;}
 }
