@@ -1,6 +1,9 @@
 package Vista;
 
 import Permanencia.GestorLog;
+import controlador.JuegoController;
+import excepciones.BuscaminasException;
+import excepciones.PersistenciaException;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -8,10 +11,12 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Image;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.time.LocalDateTime;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -22,77 +27,87 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import modelo.Celda;
+import modelo.EstadoJuego;
+import modelo.Heroe;
+import modelo.JuegoModelo;
+import modelo.ResultadoPoder;
+import modelo.Tablero;
+import patrones.command.ActivarPoderCommand;
+import patrones.command.GestorComandos;
+import patrones.observer.EventoJuego;
+import patrones.observer.IObserver;
+import patrones.observer.TipoEventoJuego;
+import persistencia.IPersistenciaDAO;
+import persistencia.PartidaDTO;
 
-public class VentanaJuego extends JFrame {
+public class VentanaJuego extends JFrame implements IObserver {
 
-    private String jugador;
-    private String heroe;
-    private int filas;
-    private int columnas;
-    private int totalMinas;
-    private int minasRestantes;
-    private int energia;
-    private int segundos;
+    private final String jugador;
+    private final JuegoModelo modelo;
+    private final JuegoController controller;
+    private final GestorComandos gestorCmd;
+    private final IPersistenciaDAO dao;
+
+    private final int filas;
+    private final int columnas;
     private boolean modoPoder;
     private boolean oscuro;
+    private int congeladoSegundos;
+    private Celda celdaDetonada;
 
-    private int ultimaFila;
-    private int ultimaCol;
-    private boolean puedeDeshacer;
-    private boolean puedeRehacer;
+    private final JLabel etiquetaJugador;
+    private final JLabel etiquetaMinas;
+    private final JLabel etiquetaHeroe;
+    private final JLabel etiquetaEnergia;
+    private final JLabel etiquetaTiempo;
 
-    private JLabel etiquetaJugador;
-    private JLabel etiquetaMinas;
-    private JLabel etiquetaHeroe;
-    private JLabel etiquetaEnergia;
-    private JLabel etiquetaTiempo;
+    private final JButton botonReiniciar;
+    private final JButton botonPoder;
+    private final JButton botonDeshacer;
+    private final JButton botonRehacer;
+    private final JButton botonTema;
 
-    private JButton botonReiniciar;
-    private JButton botonPoder;
-    private JButton botonDeshacer;
-    private JButton botonRehacer;
-    private JButton botonTema;
+    private final JButton[][] botones;
+    private final JPanel panelTablero;
+    private final JPanel panelSuperior;
+    private final JPanel panelInferior;
+    private final Timer temporizador;
 
-    private JButton[][] botones;
-    private JPanel panelTablero;
-    private JPanel panelSuperior;
-    private JPanel panelInferior;
-    private Timer temporizador;
+    private final ImageIcon iconoBandera;
+    private final ImageIcon iconoDuda;
+    private final ImageIcon iconoMina;
+    private final ImageIcon iconoDesactivada;
+    private final ImageIcon iconoExplosion;
+    private final ImageIcon iconoEscudo;
+    private final ImageIcon iconoHeroe;
 
-    private ImageIcon iconoBandera;
-    private ImageIcon iconoDuda;
-    private ImageIcon iconoMina;
-    private ImageIcon iconoDesactivada;
-    private ImageIcon iconoExplosion;
-    private ImageIcon iconoEscudo;
-    private ImageIcon iconoHeroe;
-
-    public VentanaJuego(String jugador, String heroe, int filas, int columnas, int totalMinas, boolean oscuro) {
+    public VentanaJuego(String jugador, JuegoModelo modelo, JuegoController controller, GestorComandos gestorCmd, IPersistenciaDAO dao, boolean oscuro) {
         super("buscaminas heroes");
         this.jugador = jugador;
-        this.heroe = heroe;
-        this.filas = filas;
-        this.columnas = columnas;
-        this.totalMinas = totalMinas;
-        this.minasRestantes = totalMinas;
-        this.energia = 100;
-        this.segundos = 0;
+        this.modelo = modelo;
+        this.controller = controller;
+        this.gestorCmd = gestorCmd;
+        this.dao = dao;
+        this.filas = modelo.getTablero().getFilas();
+        this.columnas = modelo.getTablero().getColumnas();
         this.modoPoder = false;
         this.oscuro = oscuro;
-        this.ultimaFila = -1;
-        this.ultimaCol = -1;
-        this.puedeDeshacer = false;
-        this.puedeRehacer = false;
+        this.congeladoSegundos = 0;
+        this.celdaDetonada = null;
 
         setLayout(new BorderLayout(10, 10));
 
-        iconoBandera = cargarIcono("bandera.png", 26, 26);
-        iconoDuda = cargarIcono("duda.png", 26, 26);
-        iconoMina = cargarIcono("mina.png", 26, 26);
-        iconoDesactivada = cargarIcono("mina_desactivada.png", 26, 26);
-        iconoExplosion = cargarIcono("explosion.png", 26, 26);
-        iconoEscudo = cargarIcono("escudo.png", 24, 24);
-        iconoHeroe = cargarIcono(obtenerArchivoHeroe(), 28, 28);
+        int tamBoton = (columnas > 16) ? 38 : (filas > 8 ? 42 : 50);
+        int tamIcono = tamBoton - 6;
+
+        iconoBandera = cargarIcono("bandera.png", tamIcono, tamIcono);
+        iconoDuda = cargarIcono("duda.png", tamIcono, tamIcono);
+        iconoMina = cargarIcono("mina.png", tamIcono, tamIcono);
+        iconoDesactivada = cargarIcono("mina_desactivada.png", tamIcono, tamIcono);
+        iconoExplosion = cargarIcono("explosion.png", tamIcono, tamIcono);
+        iconoEscudo = cargarIcono("escudo.png", 28, 28);
+        iconoHeroe = cargarIcono(obtenerArchivoHeroe(), 34, 34);
 
         panelSuperior = new JPanel(new GridLayout(2, 3, 10, 5));
         panelSuperior.setBorder(BorderFactory.createEmptyBorder(8, 14, 5, 14));
@@ -103,17 +118,15 @@ public class VentanaJuego extends JFrame {
         botonReiniciar = new JButton("reiniciar");
         botonReiniciar.setFont(new Font("SansSerif", Font.PLAIN, 12));
 
-        etiquetaMinas = new JLabel("minas " + minasRestantes, SwingConstants.RIGHT);
+        etiquetaMinas = new JLabel("minas " + modelo.getMinasRestantes(), SwingConstants.RIGHT);
         etiquetaMinas.setFont(new Font("SansSerif", Font.PLAIN, 13));
 
-        etiquetaHeroe = new JLabel(heroe, iconoHeroe, SwingConstants.LEFT);
+        etiquetaHeroe = new JLabel(modelo.getHeroe().getNombre(), iconoHeroe, SwingConstants.LEFT);
         etiquetaHeroe.setFont(new Font("SansSerif", Font.PLAIN, 12));
 
-        etiquetaEnergia = new JLabel("energia " + energia, SwingConstants.CENTER);
+        etiquetaEnergia = new JLabel("energia " + modelo.getHeroe().getEnergiaActual(), SwingConstants.CENTER);
         etiquetaEnergia.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        if (heroe.equals("Zapador")) {
-            etiquetaEnergia.setIcon(iconoEscudo);
-        }
+        actualizarIconoEscudo();
 
         etiquetaTiempo = new JLabel("tiempo 0 s", SwingConstants.RIGHT);
         etiquetaTiempo.setFont(new Font("SansSerif", Font.PLAIN, 12));
@@ -135,9 +148,11 @@ public class VentanaJuego extends JFrame {
         for (int i = 0; i < filas; i++) {
             for (int j = 0; j < columnas; j++) {
                 JButton b = new JButton();
-                b.setPreferredSize(new Dimension(52, 46));
-                b.setFont(new Font("SansSerif", Font.BOLD, 12));
+                b.setPreferredSize(new Dimension(tamBoton, tamBoton));
+                b.setMargin(new Insets(0, 0, 0, 0));
+                b.setFont(new Font("SansSerif", Font.BOLD, columnas > 16 ? 18 : 20));
                 b.setFocusPainted(false);
+                b.setOpaque(true);
                 b.addMouseListener(manejador);
 
                 botones[i][j] = b;
@@ -158,7 +173,8 @@ public class VentanaJuego extends JFrame {
         panelInferior.add(botonTema);
         add(panelInferior, BorderLayout.SOUTH);
 
-        aplicarTema();
+        this.modelo.registrarObservador(this);
+        refrescarVista();
 
         ManejadorBotones manejadorBotones = new ManejadorBotones();
         botonReiniciar.addActionListener(manejadorBotones);
@@ -175,16 +191,26 @@ public class VentanaJuego extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
     }
 
+    private void actualizarIconoEscudo() {
+        if (modelo.getHeroe().isEscudoActivo()) {
+            etiquetaEnergia.setIcon(iconoEscudo);
+        } else {
+            etiquetaEnergia.setIcon(null);
+        }
+    }
+
     private void aplicarTema() {
         Color fondo;
         Color celdaTapada;
         Color celdaAbierta;
+        Color borde;
         Color texto;
 
         if (oscuro) {
             fondo = new Color(35, 39, 46);
-            celdaTapada = new Color(60, 66, 78);
-            celdaAbierta = Color.GRAY;
+            celdaTapada = new Color(72, 79, 94);
+            celdaAbierta = new Color(45, 50, 60);
+            borde = new Color(95, 104, 122);
             texto = Color.WHITE;
 
             etiquetaMinas.setForeground(new Color(255, 110, 110));
@@ -192,8 +218,9 @@ public class VentanaJuego extends JFrame {
             botonTema.setText("tema claro");
         } else {
             fondo = new Color(240, 240, 240);
-            celdaTapada = null;
-            celdaAbierta = Color.LIGHT_GRAY;
+            celdaTapada = new Color(210, 214, 220);
+            celdaAbierta = new Color(242, 244, 247);
+            borde = new Color(165, 170, 180);
             texto = Color.BLACK;
 
             etiquetaMinas.setForeground(Color.RED);
@@ -210,18 +237,165 @@ public class VentanaJuego extends JFrame {
         etiquetaHeroe.setForeground(texto);
         etiquetaTiempo.setForeground(texto);
 
+        Tablero tablero = modelo.getTablero();
+        EstadoJuego estado = modelo.getEstado();
+
         for (int i = 0; i < filas; i++) {
             for (int j = 0; j < columnas; j++) {
-                if (botones[i][j].isEnabled()) {
-                    botones[i][j].setBackground(celdaTapada);
-                    botones[i][j].setForeground(texto);
-                    botones[i][j].setOpaque(oscuro);
-                    botones[i][j].setBorderPainted(!oscuro);
+                Celda celda = tablero.getCelda(i, j);
+                JButton b = botones[i][j];
+                b.setOpaque(true);
+                b.setBorder(BorderFactory.createLineBorder(borde, 1));
+
+                if (celda == celdaDetonada && estado == EstadoJuego.DERROTA) {
+                    b.setBackground(new Color(220, 80, 80));
+                } else if (celda.estaRevelada() || (estado == EstadoJuego.DERROTA && celda.esMina())) {
+                    b.setBackground(celdaAbierta);
                 } else {
-                    botones[i][j].setBackground(celdaAbierta);
-                    botones[i][j].setOpaque(true);
-                    botones[i][j].setBorderPainted(!oscuro);
+                    b.setBackground(celdaTapada);
+                    b.setForeground(texto);
                 }
+            }
+        }
+    }
+
+    private void refrescarVista() {
+        Tablero tablero = modelo.getTablero();
+        EstadoJuego estado = modelo.getEstado();
+
+        for (int i = 0; i < filas; i++) {
+            for (int j = 0; j < columnas; j++) {
+                Celda celda = tablero.getCelda(i, j);
+                JButton boton = botones[i][j];
+
+                if (celda.estaRevelada()) {
+                    if (celda.estaDesactivada()) {
+                        boton.setIcon(iconoDesactivada);
+                        boton.setText("");
+                    } else if (celda.esMina()) {
+                        boton.setIcon(celda == celdaDetonada ? iconoExplosion : iconoMina);
+                        boton.setText("");
+                    } else {
+                        boton.setIcon(null);
+                        int cerca = celda.getMinasAdyacentes();
+                        if (cerca > 0) {
+                            boton.setText(String.valueOf(cerca));
+                            boton.setForeground(obtenerColorNumero(cerca));
+                        } else {
+                            boton.setText("");
+                        }
+                    }
+                } else if (estado == EstadoJuego.DERROTA && celda.esMina()) {
+                    boton.setIcon(iconoMina);
+                    boton.setText("");
+                } else {
+                    boton.setText("");
+                    if (celda.tieneBandera()) {
+                        boton.setIcon(iconoBandera);
+                    } else if (celda.tieneInterrogacion()) {
+                        boton.setIcon(iconoDuda);
+                    } else if (celda.estaDesactivada()) {
+                        boton.setIcon(iconoDesactivada);
+                    } else {
+                        boton.setIcon(null);
+                    }
+                }
+            }
+        }
+
+        etiquetaMinas.setText("minas " + modelo.getMinasRestantes());
+        etiquetaEnergia.setText("energia " + modelo.getHeroe().getEnergiaActual());
+        actualizarIconoEscudo();
+        aplicarTema();
+    }
+
+    private Color obtenerColorNumero(int numero) {
+        if (oscuro) {
+            if (numero == 1) {
+                return new Color(100, 180, 255);
+            } else if (numero == 2) {
+                return new Color(110, 235, 110);
+            } else if (numero == 3) {
+                return new Color(255, 110, 110);
+            } else if (numero == 4) {
+                return new Color(185, 145, 255);
+            } else if (numero == 5) {
+                return new Color(255, 175, 85);
+            } else if (numero == 6) {
+                return Color.CYAN;
+            } else {
+                return Color.WHITE;
+            }
+        } else {
+            if (numero == 1) {
+                return new Color(0, 80, 220);
+            } else if (numero == 2) {
+                return new Color(0, 140, 0);
+            } else if (numero == 3) {
+                return Color.RED;
+            } else if (numero == 4) {
+                return new Color(0, 0, 130);
+            } else if (numero == 5) {
+                return new Color(140, 0, 0);
+            } else if (numero == 6) {
+                return new Color(0, 140, 140);
+            } else {
+                return Color.BLACK;
+            }
+        }
+    }
+
+    @Override
+    public void actualizar(EventoJuego evento) {
+        TipoEventoJuego tipo = evento.getTipo();
+
+        if (tipo == TipoEventoJuego.PARTIDA_PERDIDA && evento.getDatos() instanceof Celda) {
+            celdaDetonada = (Celda) evento.getDatos();
+        } else if (tipo == TipoEventoJuego.PARTIDA_REINICIADA) {
+            celdaDetonada = null;
+            congeladoSegundos = 0;
+            modoPoder = false;
+            botonPoder.setText("usar poder");
+            etiquetaTiempo.setText("tiempo 0 s");
+        } else if (tipo == TipoEventoJuego.TIEMPO_ACTUALIZADO) {
+            etiquetaTiempo.setText("tiempo " + modelo.getTiempoSegundos() + " s");
+            return;
+        }
+
+        refrescarVista();
+
+        if (tipo == TipoEventoJuego.PODER_ACTIVADO && evento.getDatos() instanceof ResultadoPoder) {
+            ResultadoPoder res = (ResultadoPoder) evento.getDatos();
+            if (res.getSegundosCongelados() > 0) {
+                congeladoSegundos += res.getSegundosCongelados();
+            }
+            JOptionPane.showMessageDialog(this, res.getMensaje(), "poder activado", JOptionPane.INFORMATION_MESSAGE);
+        } else if (tipo == TipoEventoJuego.PARTIDA_GANADA) {
+            guardarResultado("VICTORIA");
+            JOptionPane.showMessageDialog(this, evento.getMensaje(), "victoria", JOptionPane.INFORMATION_MESSAGE);
+        } else if (tipo == TipoEventoJuego.PARTIDA_PERDIDA) {
+            guardarResultado("DERROTA");
+            JOptionPane.showMessageDialog(this, evento.getMensaje(), "derrota", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void guardarResultado(String resultado) {
+        GestorLog.registrar("juego", jugador + " termino partida: " + resultado + " en " + modelo.getTiempoSegundos() + " s");
+        if (dao != null) {
+            try {
+                Heroe h = modelo.getHeroe();
+                PartidaDTO dto = new PartidaDTO(
+                    jugador,
+                    h.getNombre(),
+                    modelo.getDificultad().getNombre(),
+                    modelo.getTiempoSegundos(),
+                    modelo.getTablero().getCeldasReveladas(),
+                    resultado,
+                    LocalDateTime.now().toString()
+                );
+                dao.registrarPartida(dto);
+            } catch (PersistenciaException ex) {
+                GestorLog.registrar("error", "no se pudo guardar en sqlite: " + ex.getMessage());
             }
         }
     }
@@ -237,11 +411,12 @@ public class VentanaJuego extends JFrame {
     }
 
     private String obtenerArchivoHeroe() {
-        if (heroe.equals("Zapador")) {
+        String nombreHeroe = modelo.getHeroe().getNombre();
+        if (nombreHeroe.equals("Zapador")) {
             return "zapador.png";
-        } else if (heroe.equals("Ingeniero")) {
+        } else if (nombreHeroe.equals("Ingeniero")) {
             return "ingeniero.png";
-        } else if (heroe.equals("Crono-Agente")) {
+        } else if (nombreHeroe.equals("Crono-Agente")) {
             return "mago.png";
         } else {
             return "explorador.png";
@@ -252,36 +427,23 @@ public class VentanaJuego extends JFrame {
         @Override
         public void actionPerformed(ActionEvent e) {
             if (e.getSource() == temporizador) {
-                segundos++;
-                etiquetaTiempo.setText("tiempo " + segundos + " s");
-            } else if (e.getSource() == botonTema) {
-                oscuro = !oscuro;
-                aplicarTema();
-            } else if (e.getSource() == botonReiniciar) {
-                for (int i = 0; i < filas; i++) {
-                    for (int j = 0; j < columnas; j++) {
-                        botones[i][j].setEnabled(true);
-                        botones[i][j].setText("");
-                        botones[i][j].setIcon(null);
+                if (modelo.getEstado() == EstadoJuego.EN_PROGRESO) {
+                    if (congeladoSegundos > 0) {
+                        congeladoSegundos--;
+                        etiquetaTiempo.setText("congelado " + congeladoSegundos + " s");
+                    } else {
+                        modelo.incrementarTiempo();
                     }
                 }
-                minasRestantes = totalMinas;
-                energia = 100;
-                segundos = 0;
-                modoPoder = false;
-                ultimaFila = -1;
-                ultimaCol = -1;
-                puedeDeshacer = false;
-                puedeRehacer = false;
-
-                etiquetaMinas.setText("minas " + minasRestantes);
-                etiquetaEnergia.setText("energia " + energia);
-                etiquetaTiempo.setText("tiempo 0 s");
-                botonPoder.setText("usar poder");
-                aplicarTema();
+            } else if (e.getSource() == botonTema) {
+                oscuro = !oscuro;
+                refrescarVista();
+            } else if (e.getSource() == botonReiniciar) {
+                gestorCmd.limpiar();
+                modelo.reiniciarPartida();
                 GestorLog.registrar("juego", jugador + " reinicio la partida");
             } else if (e.getSource() == botonPoder) {
-                if (energia < 30) {
+                if (!modelo.getHeroe().tieneEnergiaSuficiente()) {
                     JOptionPane.showMessageDialog(VentanaJuego.this, "no tienes energia suficiente", "sin energia", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
@@ -292,23 +454,18 @@ public class VentanaJuego extends JFrame {
                     botonPoder.setText("usar poder");
                 }
             } else if (e.getSource() == botonDeshacer) {
-                if (puedeDeshacer && ultimaFila != -1) {
-                    botones[ultimaFila][ultimaCol].setEnabled(true);
-                    botones[ultimaFila][ultimaCol].setIcon(null);
-                    aplicarTema();
-                    puedeDeshacer = false;
-                    puedeRehacer = true;
-                    GestorLog.registrar("juego", jugador + " deshizo jugada en " + ultimaFila + " " + ultimaCol);
+                try {
+                    controller.onDeshacer();
+                    GestorLog.registrar("juego", jugador + " deshizo jugada");
+                } catch (BuscaminasException ex) {
+                    JOptionPane.showMessageDialog(VentanaJuego.this, ex.getMessage(), "aviso", JOptionPane.WARNING_MESSAGE);
                 }
             } else if (e.getSource() == botonRehacer) {
-                if (puedeRehacer && ultimaFila != -1) {
-                    botones[ultimaFila][ultimaCol].setEnabled(false);
-                    botones[ultimaFila][ultimaCol].setIcon(null);
-                    botones[ultimaFila][ultimaCol].setOpaque(true);
-                    botones[ultimaFila][ultimaCol].setBackground(oscuro ? Color.GRAY : Color.LIGHT_GRAY);
-                    puedeRehacer = false;
-                    puedeDeshacer = true;
-                    GestorLog.registrar("juego", jugador + " rehizo jugada en " + ultimaFila + " " + ultimaCol);
+                try {
+                    controller.onRehacer();
+                    GestorLog.registrar("juego", jugador + " rehizo jugada");
+                } catch (BuscaminasException ex) {
+                    JOptionPane.showMessageDialog(VentanaJuego.this, ex.getMessage(), "aviso", JOptionPane.WARNING_MESSAGE);
                 }
             }
         }
@@ -318,9 +475,6 @@ public class VentanaJuego extends JFrame {
         @Override
         public void mouseClicked(MouseEvent e) {
             JButton boton = (JButton) e.getSource();
-            if (!boton.isEnabled()) {
-                return;
-            }
 
             int f = -1;
             int c = -1;
@@ -335,47 +489,23 @@ public class VentanaJuego extends JFrame {
                 }
             }
 
-            if (SwingUtilities.isRightMouseButton(e) || e.isMetaDown()) {
-                if (boton.getIcon() == null) {
-                    boton.setIcon(iconoBandera);
-                    minasRestantes--;
-                    etiquetaMinas.setText("minas " + minasRestantes);
-                    GestorLog.registrar("juego", jugador + " puso bandera en " + f + " " + c);
-                } else if (boton.getIcon() == iconoBandera) {
-                    boton.setIcon(iconoDuda);
-                    minasRestantes++;
-                    etiquetaMinas.setText("minas " + minasRestantes);
-                    GestorLog.registrar("juego", jugador + " puso duda en " + f + " " + c);
-                } else if (boton.getIcon() == iconoDuda) {
-                    boton.setIcon(null);
-                }
-            } else {
-                if (modoPoder) {
-                    energia = Math.max(0, energia - 30);
-                    etiquetaEnergia.setText("energia " + energia);
+            try {
+                if (SwingUtilities.isRightMouseButton(e) || e.isMetaDown()) {
+                    controller.onBanderaClick(f, c);
+                    GestorLog.registrar("juego", jugador + " cambio marca en " + f + " " + c);
+                } else if (modoPoder) {
                     modoPoder = false;
                     botonPoder.setText("usar poder");
-                    boton.setOpaque(true);
-                    boton.setBackground(Color.CYAN);
-                    if (heroe.equals("Zapador")) {
-                        boton.setIcon(iconoDesactivada);
+                    gestorCmd.ejecutarComando(new ActivarPoderCommand(modelo, f, c));
+                    GestorLog.registrar("juego", jugador + " uso poder en " + f + " " + c);
+                } else {
+                    if (!modelo.getTablero().getCelda(f, c).estaRevelada()) {
+                        controller.onCeldaClick(f, c);
+                        GestorLog.registrar("juego", jugador + " abrio casilla en " + f + " " + c);
                     }
-                    GestorLog.registrar("juego", jugador + " uso poder de " + heroe + " en " + f + " " + c);
-                    return;
                 }
-
-                if (boton.getIcon() != iconoBandera) {
-                    boton.setEnabled(false);
-                    boton.setText("");
-                    boton.setIcon(null);
-                    boton.setOpaque(true);
-                    boton.setBackground(oscuro ? Color.GRAY : Color.LIGHT_GRAY);
-                    ultimaFila = f;
-                    ultimaCol = c;
-                    puedeDeshacer = true;
-                    puedeRehacer = false;
-                    GestorLog.registrar("juego", jugador + " abrio casilla en " + f + " " + c);
-                }
+            } catch (BuscaminasException ex) {
+                JOptionPane.showMessageDialog(VentanaJuego.this, ex.getMessage(), "aviso", JOptionPane.WARNING_MESSAGE);
             }
         }
     }

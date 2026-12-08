@@ -1,6 +1,8 @@
 package Vista;
 
 import Permanencia.GestorLog;
+import controlador.JuegoController;
+import excepciones.PersistenciaException;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -15,6 +17,20 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import modelo.Heroe;
+import modelo.JuegoModelo;
+import patrones.command.GestorComandos;
+import patrones.strategy.DificultadExperto;
+import patrones.strategy.DificultadIntermedio;
+import patrones.strategy.DificultadPersonalizada;
+import patrones.strategy.DificultadPrincipiante;
+import patrones.strategy.IDificultadStrategy;
+import patrones.strategy.PoderDesactivacionZapador;
+import patrones.strategy.PoderPerforacionIngeniero;
+import patrones.strategy.PoderRebobinadoCrono;
+import patrones.strategy.PoderSonarExplorador;
+import persistencia.IPersistenciaDAO;
+import persistencia.SQLitePartidaDAO;
 
 public class VentanaLogin extends JFrame {
 
@@ -153,6 +169,18 @@ public class VentanaLogin extends JFrame {
         }
     }
 
+    private Heroe crearHeroe(String nombreHeroe) {
+        if (nombreHeroe.equals("Zapador")) {
+            return new Heroe("Zapador", "Desactivador", "Escudo antiexplosivos", new PoderDesactivacionZapador(), 100, true);
+        } else if (nombreHeroe.equals("Ingeniero")) {
+            return new Heroe("Ingeniero", "Perforador", "Revela celdas seguras", new PoderPerforacionIngeniero(), 100, false);
+        } else if (nombreHeroe.equals("Crono-Agente")) {
+            return new Heroe("Crono-Agente", "Temporal", "Congela el tiempo", new PoderRebobinadoCrono(), 100, false);
+        } else {
+            return new Heroe("Explorador", "Rastreador", "Escanea zona 3x3", new PoderSonarExplorador(), 100, false);
+        }
+    }
+
     private class ManejadorLogin implements java.awt.event.ActionListener {
         @Override
         public void actionPerformed(java.awt.event.ActionEvent evento) {
@@ -170,7 +198,7 @@ public class VentanaLogin extends JFrame {
                 String usuario = campoUsuario.getText().trim();
                 String contrasenia = new String(campoContrasenia.getPassword());
                 String nivel = (String) comboDificultad.getSelectedItem();
-                String heroe = (String) comboHeroe.getSelectedItem();
+                String nombreHeroe = (String) comboHeroe.getSelectedItem();
 
                 if (usuario.isEmpty() || contrasenia.isEmpty()) {
                     JOptionPane.showMessageDialog(
@@ -182,45 +210,53 @@ public class VentanaLogin extends JFrame {
                     return;
                 }
 
-                int f = 8;
-                int c = 8;
-                int minas = 10;
+                IDificultadStrategy estrategia;
 
                 if (nivel.contains("16x16")) {
-                    f = 16;
-                    c = 16;
-                    minas = 40;
+                    estrategia = new DificultadIntermedio();
                 } else if (nivel.contains("16x30")) {
-                    f = 16;
-                    c = 30;
-                    minas = 99;
+                    estrategia = new DificultadExperto();
                 } else if (nivel.equals("Personalizada")) {
                     try {
-                        f = Integer.parseInt(JOptionPane.showInputDialog(VentanaLogin.this, "ingresa filas minimo 4"));
-                        c = Integer.parseInt(JOptionPane.showInputDialog(VentanaLogin.this, "ingresa columnas minimo 4"));
+                        int f = Integer.parseInt(JOptionPane.showInputDialog(VentanaLogin.this, "ingresa filas minimo 4"));
+                        int c = Integer.parseInt(JOptionPane.showInputDialog(VentanaLogin.this, "ingresa columnas minimo 4"));
                         int maxMinas = (f * c) - 10;
-                        minas = Integer.parseInt(JOptionPane.showInputDialog(VentanaLogin.this, "ingresa minas entre 1 y " + maxMinas));
-
-                        if (f < 4 || c < 4 || minas < 1 || minas > maxMinas) {
-                            JOptionPane.showMessageDialog(VentanaLogin.this, "valores fuera de rango", "error", JOptionPane.ERROR_MESSAGE);
-                            return;
-                        }
+                        int minas = Integer.parseInt(JOptionPane.showInputDialog(VentanaLogin.this, "ingresa minas entre 1 y " + maxMinas));
+                        estrategia = new DificultadPersonalizada(f, c, minas);
                     } catch (NumberFormatException ex) {
                         JOptionPane.showMessageDialog(VentanaLogin.this, "ingresa solo numeros validos", "error", JOptionPane.ERROR_MESSAGE);
                         return;
+                    } catch (IllegalArgumentException ex) {
+                        JOptionPane.showMessageDialog(VentanaLogin.this, ex.getMessage(), "error", JOptionPane.ERROR_MESSAGE);
+                        return;
                     }
+                } else {
+                    estrategia = new DificultadPrincipiante();
                 }
 
-                GestorLog.registrarAcceso(usuario, nivel + " heroe " + heroe);
+                Heroe heroe = crearHeroe(nombreHeroe);
+                JuegoModelo modelo = new JuegoModelo(estrategia, heroe);
+                GestorComandos gestorCmd = new GestorComandos();
+
+                IPersistenciaDAO dao = null;
+                try {
+                    dao = new SQLitePartidaDAO();
+                } catch (PersistenciaException ex) {
+                    dao = null;
+                }
+
+                JuegoController controller = new JuegoController(modelo, gestorCmd, dao);
+
+                GestorLog.registrarAcceso(usuario, estrategia.getNombre() + " heroe " + nombreHeroe);
 
                 JOptionPane.showMessageDialog(
                     VentanaLogin.this,
-                    "bienvenido " + usuario + " heroe " + heroe + " dificultad " + nivel,
+                    "bienvenido " + usuario + " heroe " + nombreHeroe + " dificultad " + estrategia.getNombre(),
                     "acceso concedido",
                     JOptionPane.INFORMATION_MESSAGE
                 );
 
-                VentanaJuego juego = new VentanaJuego(usuario, heroe, f, c, minas, oscuro);
+                VentanaJuego juego = new VentanaJuego(usuario, modelo, controller, gestorCmd, dao, oscuro);
                 juego.setVisible(true);
                 VentanaLogin.this.dispose();
             }
