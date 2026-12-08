@@ -2,12 +2,13 @@ package Vista;
 
 import Permanencia.GestorLog;
 import controlador.JuegoController;
-import excepciones.PersistenciaException;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
@@ -17,20 +18,6 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
-import modelo.Heroe;
-import modelo.JuegoModelo;
-import patrones.command.GestorComandos;
-import patrones.strategy.DificultadExperto;
-import patrones.strategy.DificultadIntermedio;
-import patrones.strategy.DificultadPersonalizada;
-import patrones.strategy.DificultadPrincipiante;
-import patrones.strategy.IDificultadStrategy;
-import patrones.strategy.PoderDesactivacionZapador;
-import patrones.strategy.PoderPerforacionIngeniero;
-import patrones.strategy.PoderRebobinadoCrono;
-import patrones.strategy.PoderSonarExplorador;
-import persistencia.IPersistenciaDAO;
-import persistencia.SQLitePartidaDAO;
 
 public class VentanaLogin extends JFrame {
 
@@ -120,71 +107,37 @@ public class VentanaLogin extends JFrame {
     }
 
     private void aplicarTema() {
-        if (oscuro) {
-            Color fondo = new Color(35, 39, 46);
-            Color caja = new Color(55, 60, 70);
-            Color texto = Color.WHITE;
+        getContentPane().setBackground(GestorTema.getFondo(oscuro));
+        GestorTema.aplicarEnPaneles(oscuro, panelFormulario, panelBotones);
+        GestorTema.aplicarEnEtiquetas(oscuro, etiquetaUsuario, etiquetaContra, etiquetaDificultad, etiquetaHeroe);
+        GestorTema.aplicarEnCampoTexto(oscuro, campoUsuario);
+        GestorTema.aplicarEnCampoTexto(oscuro, campoContrasenia);
+        GestorTema.actualizarBotonTema(oscuro, botonTema);
+        etiquetaTitulo.setForeground(oscuro ? new Color(130, 170, 255) : new Color(25, 42, 86));
+    }
 
-            getContentPane().setBackground(fondo);
-            panelFormulario.setBackground(fondo);
-            panelBotones.setBackground(fondo);
-
-            etiquetaTitulo.setForeground(new Color(130, 170, 255));
-            etiquetaUsuario.setForeground(texto);
-            etiquetaContra.setForeground(texto);
-            etiquetaDificultad.setForeground(texto);
-            etiquetaHeroe.setForeground(texto);
-
-            campoUsuario.setBackground(caja);
-            campoUsuario.setForeground(texto);
-            campoUsuario.setCaretColor(texto);
-
-            campoContrasenia.setBackground(caja);
-            campoContrasenia.setForeground(texto);
-            campoContrasenia.setCaretColor(texto);
-
-            botonTema.setText("tema claro");
-        } else {
-            Color fondo = new Color(240, 240, 240);
-
-            getContentPane().setBackground(fondo);
-            panelFormulario.setBackground(fondo);
-            panelBotones.setBackground(fondo);
-
-            etiquetaTitulo.setForeground(new Color(25, 42, 86));
-            etiquetaUsuario.setForeground(Color.BLACK);
-            etiquetaContra.setForeground(Color.BLACK);
-            etiquetaDificultad.setForeground(Color.BLACK);
-            etiquetaHeroe.setForeground(Color.BLACK);
-
-            campoUsuario.setBackground(Color.WHITE);
-            campoUsuario.setForeground(Color.BLACK);
-            campoUsuario.setCaretColor(Color.BLACK);
-
-            campoContrasenia.setBackground(Color.WHITE);
-            campoContrasenia.setForeground(Color.BLACK);
-            campoContrasenia.setCaretColor(Color.BLACK);
-
-            botonTema.setText("tema oscuro");
+    private JuegoController construirControlador(String nivel, String heroe) {
+        if (!"Personalizada".equals(nivel)) {
+            return JuegoController.crearPartida(nivel, heroe);
+        }
+        try {
+            int f = Integer.parseInt(JOptionPane.showInputDialog(this, "ingresa filas minimo 4"));
+            int c = Integer.parseInt(JOptionPane.showInputDialog(this, "ingresa columnas minimo 4"));
+            int maxMinas = (f * c) - 10;
+            int minas = Integer.parseInt(JOptionPane.showInputDialog(this, "ingresa minas entre 1 y " + maxMinas));
+            return JuegoController.crearPartidaPersonalizada(f, c, minas, heroe);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "ingresa solo numeros validos", "error", JOptionPane.ERROR_MESSAGE);
+            return null;
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "error", JOptionPane.ERROR_MESSAGE);
+            return null;
         }
     }
 
-    private Heroe crearHeroe(String nombreHeroe) {
-        if (nombreHeroe.equals("Zapador")) {
-            return new Heroe("Zapador", "Desactivador", "Escudo antiexplosivos", new PoderDesactivacionZapador(), 100, true);
-        } else if (nombreHeroe.equals("Ingeniero")) {
-            return new Heroe("Ingeniero", "Perforador", "Revela celdas seguras", new PoderPerforacionIngeniero(), 100, false);
-        } else if (nombreHeroe.equals("Crono-Agente")) {
-            return new Heroe("Crono-Agente", "Temporal", "Congela el tiempo", new PoderRebobinadoCrono(), 100, false);
-        } else {
-            return new Heroe("Explorador", "Rastreador", "Escanea zona 3x3", new PoderSonarExplorador(), 100, false);
-        }
-    }
-
-    private class ManejadorLogin implements java.awt.event.ActionListener {
+    private class ManejadorLogin implements ActionListener {
         @Override
-        public void actionPerformed(java.awt.event.ActionEvent evento) {
-
+        public void actionPerformed(ActionEvent evento) {
             if (evento.getSource() == botonTema) {
                 oscuro = !oscuro;
                 aplicarTema();
@@ -198,7 +151,7 @@ public class VentanaLogin extends JFrame {
                 String usuario = campoUsuario.getText().trim();
                 String contrasenia = new String(campoContrasenia.getPassword());
                 String nivel = (String) comboDificultad.getSelectedItem();
-                String nombreHeroe = (String) comboHeroe.getSelectedItem();
+                String heroe = (String) comboHeroe.getSelectedItem();
 
                 if (usuario.isEmpty() || contrasenia.isEmpty()) {
                     JOptionPane.showMessageDialog(
@@ -210,53 +163,21 @@ public class VentanaLogin extends JFrame {
                     return;
                 }
 
-                IDificultadStrategy estrategia;
-
-                if (nivel.contains("16x16")) {
-                    estrategia = new DificultadIntermedio();
-                } else if (nivel.contains("16x30")) {
-                    estrategia = new DificultadExperto();
-                } else if (nivel.equals("Personalizada")) {
-                    try {
-                        int f = Integer.parseInt(JOptionPane.showInputDialog(VentanaLogin.this, "ingresa filas minimo 4"));
-                        int c = Integer.parseInt(JOptionPane.showInputDialog(VentanaLogin.this, "ingresa columnas minimo 4"));
-                        int maxMinas = (f * c) - 10;
-                        int minas = Integer.parseInt(JOptionPane.showInputDialog(VentanaLogin.this, "ingresa minas entre 1 y " + maxMinas));
-                        estrategia = new DificultadPersonalizada(f, c, minas);
-                    } catch (NumberFormatException ex) {
-                        JOptionPane.showMessageDialog(VentanaLogin.this, "ingresa solo numeros validos", "error", JOptionPane.ERROR_MESSAGE);
-                        return;
-                    } catch (IllegalArgumentException ex) {
-                        JOptionPane.showMessageDialog(VentanaLogin.this, ex.getMessage(), "error", JOptionPane.ERROR_MESSAGE);
-                        return;
-                    }
-                } else {
-                    estrategia = new DificultadPrincipiante();
+                JuegoController controller = construirControlador(nivel, heroe);
+                if (controller == null) {
+                    return;
                 }
 
-                Heroe heroe = crearHeroe(nombreHeroe);
-                JuegoModelo modelo = new JuegoModelo(estrategia, heroe);
-                GestorComandos gestorCmd = new GestorComandos();
-
-                IPersistenciaDAO dao = null;
-                try {
-                    dao = new SQLitePartidaDAO();
-                } catch (PersistenciaException ex) {
-                    dao = null;
-                }
-
-                JuegoController controller = new JuegoController(modelo, gestorCmd, dao);
-
-                GestorLog.registrarAcceso(usuario, estrategia.getNombre() + " heroe " + nombreHeroe);
+                GestorLog.registrarAcceso(usuario, nivel + " heroe " + heroe);
 
                 JOptionPane.showMessageDialog(
                     VentanaLogin.this,
-                    "bienvenido " + usuario + " heroe " + nombreHeroe + " dificultad " + estrategia.getNombre(),
+                    "bienvenido " + usuario + " heroe " + heroe + " dificultad " + nivel,
                     "acceso concedido",
                     JOptionPane.INFORMATION_MESSAGE
                 );
 
-                VentanaJuego juego = new VentanaJuego(usuario, modelo, controller, gestorCmd, dao, oscuro);
+                VentanaJuego juego = new VentanaJuego(usuario, controller, oscuro);
                 juego.setVisible(true);
                 VentanaLogin.this.dispose();
             }
