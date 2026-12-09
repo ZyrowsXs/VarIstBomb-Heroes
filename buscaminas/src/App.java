@@ -8,10 +8,15 @@ import persistencia.IPersistenciaDAO;
 import persistencia.SQLitePartidaDAO;
 import vista.VentanaPrincipal;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 public class App {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
+            try {
+                UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+            } catch (Exception ignored) {
+            }
             Heroe heroeInicial = new Heroe(
                     "Zapador Tactico",
                     "Defensa y Desactivacion",

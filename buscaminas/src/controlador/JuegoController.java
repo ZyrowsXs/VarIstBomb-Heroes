@@ -93,6 +93,7 @@ public class JuegoController {
                 gestorComandos.ejecutarComando(cmdPoder);
                 modoPoderActivo = false;
                 vista.getPanelHeroe().setModoPoderActivo(false);
+                vista.getTableroPanel().setModoPoderActivo(false);
                 if (modelo.getHeroe().getNombre().contains("Crono")) {
                     segundosCongelados = 30;
                 }
@@ -107,6 +108,7 @@ public class JuegoController {
         } catch (BuscaminasException ex) {
             modoPoderActivo = false;
             vista.getPanelHeroe().setModoPoderActivo(false);
+            vista.getTableroPanel().setModoPoderActivo(false);
             JOptionPane.showMessageDialog(vista, ex.getMessage(), "Aviso del Juego", JOptionPane.WARNING_MESSAGE);
         }
     }
@@ -127,6 +129,7 @@ public class JuegoController {
         }
         modoPoderActivo = !modoPoderActivo;
         vista.getPanelHeroe().setModoPoderActivo(modoPoderActivo);
+        vista.getTableroPanel().setModoPoderActivo(modoPoderActivo);
     }
 
     public void onDeshacer() {
@@ -146,6 +149,7 @@ public class JuegoController {
         segundosCongelados = 0;
         modoPoderActivo = false;
         vista.getPanelHeroe().setModoPoderActivo(false);
+        vista.getTableroPanel().setModoPoderActivo(false);
         gestorComandos.limpiar();
         modelo.reiniciarPartida();
         actualizarEstadoHistorial();

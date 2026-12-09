@@ -7,11 +7,14 @@ import patrones.observer.EventoJuego;
 import patrones.observer.IObserver;
 import patrones.observer.TipoEventoJuego;
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.border.Border;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
@@ -25,13 +28,14 @@ public class TableroPanel extends JPanel implements IObserver {
     private JButton[][] botones;
     private int filas;
     private int columnas;
+    private int tamIcono = 26;
+    private boolean modoPoderActivo;
     private Tablero tableroActual;
     private BiConsumer<Integer, Integer> onClicIzquierdo;
     private BiConsumer<Integer, Integer> onClicDerecho;
 
     public TableroPanel() {
-        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        setBackground(new Color(226, 232, 240));
+        aplicarTema();
     }
 
     public void setListeners(BiConsumer<Integer, Integer> izq, BiConsumer<Integer, Integer> der) {
@@ -39,10 +43,35 @@ public class TableroPanel extends JPanel implements IObserver {
         this.onClicDerecho = der;
     }
 
+    public void setModoPoderActivo(boolean activo) {
+        this.modoPoderActivo = activo;
+        setCursor(Cursor.getPredefinedCursor(activo ? Cursor.CROSSHAIR_CURSOR : Cursor.DEFAULT_CURSOR));
+        actualizarBorde();
+    }
+
+    public void aplicarTema() {
+        setBackground(GestorTema.fondo());
+        actualizarBorde();
+        refrescarTablero();
+    }
+
+    private void actualizarBorde() {
+        Border borde = modoPoderActivo
+            ? BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(GestorTema.BORDE_PODER, 2),
+                BorderFactory.createEmptyBorder(6, 6, 6, 6))
+            : BorderFactory.createEmptyBorder(8, 8, 8, 8);
+        setBorder(borde);
+    }
+
     public void construirGrid(Tablero tablero) {
         this.tableroActual = tablero;
         this.filas = tablero.getFilas();
         this.columnas = tablero.getColumnas();
+        int tamCelda = (columnas > 16) ? 28 : (filas > 8 || columnas > 8 ? 34 : 44);
+        this.tamIcono = tamCelda - 8;
+        Font fuenteCelda = GestorTema.fuente(Font.BOLD, tamCelda <= 30 ? 12 : 14);
+
         removeAll();
         setLayout(new GridLayout(filas, columnas, 2, 2));
         botones = new JButton[filas][columnas];
@@ -50,11 +79,13 @@ public class TableroPanel extends JPanel implements IObserver {
         for (int f = 0; f < filas; f++) {
             for (int c = 0; c < columnas; c++) {
                 JButton btn = new JButton();
-                btn.setPreferredSize(new Dimension(32, 32));
+                btn.setPreferredSize(new Dimension(tamCelda, tamCelda));
                 btn.setMargin(new Insets(0, 0, 0, 0));
-                btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+                btn.setOpaque(true);
                 btn.setFocusPainted(false);
-                btn.setBackground(new Color(203, 213, 225));
+                btn.setBorder(BorderFactory.createLineBorder(GestorTema.borde(), 1));
+                btn.setFont(fuenteCelda);
+                btn.setBackground(GestorTema.celdaOculta());
                 final int fila = f;
                 final int col = c;
 
@@ -65,6 +96,20 @@ public class TableroPanel extends JPanel implements IObserver {
                             onClicIzquierdo.accept(fila, col);
                         } else if (SwingUtilities.isRightMouseButton(e) && onClicDerecho != null) {
                             onClicDerecho.accept(fila, col);
+                        }
+                    }
+
+                    @Override
+                    public void mouseEntered(MouseEvent e) {
+                        if (tableroActual != null && !tableroActual.getCelda(fila, col).estaRevelada()) {
+                            btn.setBackground(GestorTema.celdaHover());
+                        }
+                    }
+
+                    @Override
+                    public void mouseExited(MouseEvent e) {
+                        if (tableroActual != null && !tableroActual.getCelda(fila, col).estaRevelada()) {
+                            btn.setBackground(GestorTema.celdaOculta());
                         }
                     }
                 });
@@ -78,31 +123,38 @@ public class TableroPanel extends JPanel implements IObserver {
 
     public void refrescarTablero() {
         if (tableroActual == null || botones == null) return;
+        Border bordeCelda = BorderFactory.createLineBorder(GestorTema.borde(), 1);
         for (int f = 0; f < filas; f++) {
             for (int c = 0; c < columnas; c++) {
                 Celda celda = tableroActual.getCelda(f, c);
                 JButton btn = botones[f][c];
+                btn.setBorder(bordeCelda);
                 if (celda.estaRevelada()) {
-                    btn.setBackground(Color.WHITE);
                     if (celda.esMina()) {
-                        btn.setText("*");
-                        btn.setBackground(new Color(254, 202, 202));
-                        btn.setForeground(Color.RED);
-                    } else if (celda.getMinasAdyacentes() > 0) {
-                        btn.setText(String.valueOf(celda.getMinasAdyacentes()));
-                        btn.setForeground(colorNumero(celda.getMinasAdyacentes()));
+                        btn.setBackground(GestorTema.MINA_DETONADA);
+                        aplicarIconoOFallback(btn, GestorRecursos.EXPLOSION, "*", Color.WHITE);
                     } else {
-                        btn.setText("");
+                        btn.setBackground(GestorTema.celdaRevelada());
+                        int ady = celda.getMinasAdyacentes();
+                        if (celda.estaDesactivada() && ady == 0) {
+                            aplicarIconoOFallback(btn, GestorRecursos.MINA_DESACTIVADA, "D", GestorTema.textoSecundario());
+                        } else if (ady > 0) {
+                            btn.setIcon(null);
+                            btn.setText(String.valueOf(ady));
+                            btn.setForeground(GestorTema.colorNumero(ady));
+                        } else {
+                            btn.setIcon(null);
+                            btn.setText("");
+                        }
                     }
                 } else {
-                    btn.setBackground(new Color(203, 213, 225));
+                    btn.setBackground(GestorTema.celdaOculta());
                     if (celda.tieneBandera()) {
-                        btn.setText("P");
-                        btn.setForeground(new Color(220, 38, 38));
+                        aplicarIconoOFallback(btn, GestorRecursos.BANDERA, "P", new Color(220, 38, 38));
                     } else if (celda.tieneInterrogacion()) {
-                        btn.setText("?");
-                        btn.setForeground(new Color(37, 99, 235));
+                        aplicarIconoOFallback(btn, GestorRecursos.DUDA, "?", new Color(37, 99, 235));
                     } else {
+                        btn.setIcon(null);
                         btn.setText("");
                     }
                 }
@@ -110,25 +162,27 @@ public class TableroPanel extends JPanel implements IObserver {
         }
     }
 
+    private void aplicarIconoOFallback(JButton btn, String recurso, String fallback, Color colorFallback) {
+        ImageIcon icono = GestorRecursos.getIcono(recurso, tamIcono);
+        if (icono != null) {
+            btn.setIcon(icono);
+            btn.setText("");
+        } else {
+            btn.setIcon(null);
+            btn.setText(fallback);
+            btn.setForeground(colorFallback);
+        }
+    }
+
     private void iluminarSonar(List<Celda> celdas) {
         for (Celda c : celdas) {
             if (!c.estaRevelada()) {
-                botones[c.getFila()][c.getColumna()].setBackground(new Color(254, 240, 138));
+                botones[c.getFila()][c.getColumna()].setBackground(GestorTema.SONAR);
             }
         }
         Timer t = new Timer(2500, e -> refrescarTablero());
         t.setRepeats(false);
         t.start();
-    }
-
-    private Color colorNumero(int n) {
-        return switch (n) {
-            case 1 -> new Color(37, 99, 235);
-            case 2 -> new Color(22, 163, 74);
-            case 3 -> new Color(220, 38, 38);
-            case 4 -> new Color(88, 28, 135);
-            default -> Color.DARK_GRAY;
-        };
     }
 
     @Override
