@@ -1,6 +1,5 @@
 package Vista;
 
-import Permanencia.GestorLog;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -208,7 +207,6 @@ public class VentanaLogin extends JFrame {
                 }
 
                 this.setDatos(usuario, nivel, heroe);
-                GestorLog.registrarAcceso(usuario, nivel + " heroe " + heroe);
 
                 JOptionPane.showMessageDialog(
                     VentanaLogin.this,

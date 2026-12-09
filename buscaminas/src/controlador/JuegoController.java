@@ -105,6 +105,7 @@ public class JuegoController {
     }
 
     private static JuegoController construirYMostrar(String jugador, IDificultadStrategy estrategia, String nombreHeroe, boolean oscuro) {
+        GestorLog.registrarAcceso(jugador, estrategia.getNombre() + " heroe " + nombreHeroe);
         Heroe heroe = crearHeroe(nombreHeroe);
         JuegoModelo modelo = new JuegoModelo(estrategia, heroe);
         VentanaPrincipal vista = new VentanaPrincipal();
