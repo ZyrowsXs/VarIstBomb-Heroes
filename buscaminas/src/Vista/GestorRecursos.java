@@ -17,15 +17,15 @@ public class GestorRecursos {
     }
 
     public static ImageIcon cargarHeroe(String nombreHeroe, int ancho, int alto) {
-        String archivo;
-        if ("Zapador".equals(nombreHeroe)) {
-            archivo = "zapador.png";
-        } else if ("Ingeniero".equals(nombreHeroe)) {
-            archivo = "ingeniero.png";
-        } else if ("Crono-Agente".equals(nombreHeroe)) {
-            archivo = "mago.png";
-        } else {
-            archivo = "explorador.png";
+        String archivo = "explorador.png";
+        if (nombreHeroe != null) {
+            if (nombreHeroe.contains("Zapador")) {
+                archivo = "zapador.png";
+            } else if (nombreHeroe.contains("Ingeniero")) {
+                archivo = "ingeniero.png";
+            } else if (nombreHeroe.contains("Crono")) {
+                archivo = "mago.png";
+            }
         }
         return cargarIcono(archivo, ancho, alto);
     }

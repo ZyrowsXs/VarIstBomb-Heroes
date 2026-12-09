@@ -1,7 +1,6 @@
 package Vista;
 
 import Permanencia.GestorLog;
-import controlador.JuegoController;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -22,6 +21,13 @@ import javax.swing.SwingConstants;
 public class VentanaLogin extends JFrame {
 
     private boolean oscuro;
+    private String usuarioIngresado;
+    private String nivelSeleccionado;
+    private String heroeSeleccionado;
+    private int filasPersonalizadas;
+    private int columnasPersonalizadas;
+    private int minasPersonalizadas;
+    private ActionListener alIniciar;
 
     private final JLabel etiquetaTitulo;
     private final JLabel etiquetaUsuario;
@@ -106,6 +112,38 @@ public class VentanaLogin extends JFrame {
         campoContrasenia.addActionListener(manejador);
     }
 
+    public void setAlIniciar(ActionListener listener) {
+        this.alIniciar = listener;
+    }
+
+    public String getUsuarioIngresado() {
+        return usuarioIngresado != null ? usuarioIngresado : campoUsuario.getText().trim();
+    }
+
+    public String getNivelSeleccionado() {
+        return nivelSeleccionado != null ? nivelSeleccionado : (String) comboDificultad.getSelectedItem();
+    }
+
+    public String getHeroeSeleccionado() {
+        return heroeSeleccionado != null ? heroeSeleccionado : (String) comboHeroe.getSelectedItem();
+    }
+
+    public boolean isOscuro() {
+        return oscuro;
+    }
+
+    public int getFilasPersonalizadas() {
+        return filasPersonalizadas;
+    }
+
+    public int getColumnasPersonalizadas() {
+        return columnasPersonalizadas;
+    }
+
+    public int getMinasPersonalizadas() {
+        return minasPersonalizadas;
+    }
+
     private void aplicarTema() {
         getContentPane().setBackground(GestorTema.getFondo(oscuro));
         GestorTema.aplicarEnPaneles(oscuro, panelFormulario, panelBotones);
@@ -116,22 +154,24 @@ public class VentanaLogin extends JFrame {
         etiquetaTitulo.setForeground(oscuro ? new Color(130, 170, 255) : new Color(25, 42, 86));
     }
 
-    private JuegoController construirControlador(String nivel, String heroe) {
-        if (!"Personalizada".equals(nivel)) {
-            return JuegoController.crearPartida(nivel, heroe);
-        }
+    private boolean validarDimensionesPersonalizadas() {
         try {
             int f = Integer.parseInt(JOptionPane.showInputDialog(this, "ingresa filas minimo 4"));
             int c = Integer.parseInt(JOptionPane.showInputDialog(this, "ingresa columnas minimo 4"));
             int maxMinas = (f * c) - 10;
             int minas = Integer.parseInt(JOptionPane.showInputDialog(this, "ingresa minas entre 1 y " + maxMinas));
-            return JuegoController.crearPartidaPersonalizada(f, c, minas, heroe);
+
+            if (f < 4 || c < 4 || minas < 1 || minas > maxMinas) {
+                JOptionPane.showMessageDialog(this, "valores fuera de rango", "error", JOptionPane.ERROR_MESSAGE);
+                return false;
+            }
+            this.filasPersonalizadas = f;
+            this.columnasPersonalizadas = c;
+            this.minasPersonalizadas = minas;
+            return true;
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "ingresa solo numeros validos", "error", JOptionPane.ERROR_MESSAGE);
-            return null;
-        } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "error", JOptionPane.ERROR_MESSAGE);
-            return null;
+            return false;
         }
     }
 
@@ -163,11 +203,11 @@ public class VentanaLogin extends JFrame {
                     return;
                 }
 
-                JuegoController controller = construirControlador(nivel, heroe);
-                if (controller == null) {
+                if ("Personalizada".equals(nivel) && !validarDimensionesPersonalizadas()) {
                     return;
                 }
 
+                this.setDatos(usuario, nivel, heroe);
                 GestorLog.registrarAcceso(usuario, nivel + " heroe " + heroe);
 
                 JOptionPane.showMessageDialog(
@@ -177,10 +217,16 @@ public class VentanaLogin extends JFrame {
                     JOptionPane.INFORMATION_MESSAGE
                 );
 
-                VentanaJuego juego = new VentanaJuego(usuario, controller, oscuro);
-                juego.setVisible(true);
-                VentanaLogin.this.dispose();
+                if (alIniciar != null) {
+                    alIniciar.actionPerformed(new ActionEvent(VentanaLogin.this, ActionEvent.ACTION_PERFORMED, "INICIAR"));
+                }
             }
+        }
+
+        private void setDatos(String usuario, String nivel, String heroe) {
+            usuarioIngresado = usuario;
+            nivelSeleccionado = nivel;
+            heroeSeleccionado = heroe;
         }
     }
 }
