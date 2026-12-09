@@ -21,7 +21,9 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 public class TableroPanel extends JPanel implements IObserver {
@@ -33,6 +35,8 @@ public class TableroPanel extends JPanel implements IObserver {
     private Tablero tableroActual;
     private boolean derrota = false;
     private Celda celdaDetonada = null;
+    private final Set<Celda> celdasSonar = new HashSet<>();
+    private Timer timerSonar;
     private BiConsumer<Integer, Integer> onClicIzquierdo;
     private BiConsumer<Integer, Integer> onClicDerecho;
 
@@ -70,6 +74,7 @@ public class TableroPanel extends JPanel implements IObserver {
         this.tableroActual = tablero;
         this.derrota = false;
         this.celdaDetonada = null;
+        detenerSonar();
         this.filas = tablero.getFilas();
         this.columnas = tablero.getColumnas();
         int tamCelda = (columnas > 16) ? 28 : (filas > 8 || columnas > 8 ? 34 : 44);
@@ -105,15 +110,21 @@ public class TableroPanel extends JPanel implements IObserver {
 
                     @Override
                     public void mouseEntered(MouseEvent e) {
-                        if (!derrota && tableroActual != null && !tableroActual.getCelda(fila, col).estaRevelada()) {
-                            btn.setBackground(GestorTema.celdaHover());
+                        if (!derrota && tableroActual != null) {
+                            Celda c = tableroActual.getCelda(fila, col);
+                            if (!c.estaRevelada() && !celdasSonar.contains(c)) {
+                                btn.setBackground(GestorTema.celdaHover());
+                            }
                         }
                     }
 
                     @Override
                     public void mouseExited(MouseEvent e) {
-                        if (!derrota && tableroActual != null && !tableroActual.getCelda(fila, col).estaRevelada()) {
-                            btn.setBackground(GestorTema.celdaOculta());
+                        if (!derrota && tableroActual != null) {
+                            Celda c = tableroActual.getCelda(fila, col);
+                            if (!c.estaRevelada()) {
+                                btn.setBackground(celdasSonar.contains(c) ? GestorTema.SONAR : GestorTema.celdaOculta());
+                            }
                         }
                     }
                 });
@@ -160,7 +171,7 @@ public class TableroPanel extends JPanel implements IObserver {
                         aplicarIconoOFallback(btn, GestorRecursos.MINA, "*", GestorTema.minasTexto());
                     }
                 } else {
-                    btn.setBackground(GestorTema.celdaOculta());
+                    btn.setBackground(celdasSonar.contains(celda) ? GestorTema.SONAR : GestorTema.celdaOculta());
                     if (celda.tieneBandera()) {
                         aplicarIconoOFallback(btn, GestorRecursos.BANDERA, "P", new Color(220, 38, 38));
                     } else if (celda.tieneInterrogacion()) {
@@ -186,27 +197,47 @@ public class TableroPanel extends JPanel implements IObserver {
         }
     }
 
+    private void detenerSonar() {
+        if (timerSonar != null && timerSonar.isRunning()) {
+            timerSonar.stop();
+        }
+        celdasSonar.clear();
+    }
+
     private void iluminarSonar(List<Celda> celdas) {
+        if (celdas == null || celdas.isEmpty()) {
+            return;
+        }
+        detenerSonar();
         for (Celda c : celdas) {
             if (!c.estaRevelada()) {
-                botones[c.getFila()][c.getColumna()].setBackground(GestorTema.SONAR);
+                celdasSonar.add(c);
             }
         }
-        Timer t = new Timer(2500, e -> refrescarTablero());
-        t.setRepeats(false);
-        t.start();
+        refrescarTablero();
+        timerSonar = new Timer(2500, e -> {
+            celdasSonar.clear();
+            refrescarTablero();
+        });
+        timerSonar.setRepeats(false);
+        timerSonar.start();
     }
 
     @Override
     public void actualizar(EventoJuego evento) {
         SwingUtilities.invokeLater(() -> {
+            if (evento.getTipo() == TipoEventoJuego.TIEMPO_ACTUALIZADO) {
+                return;
+            }
             if (evento.getTipo() == TipoEventoJuego.PARTIDA_REINICIADA && evento.getDatos() instanceof Tablero t) {
                 derrota = false;
                 celdaDetonada = null;
+                detenerSonar();
                 construirGrid(t);
             } else if (evento.getTipo() == TipoEventoJuego.DESHACER_REALIZADO) {
                 derrota = false;
                 celdaDetonada = null;
+                detenerSonar();
                 refrescarTablero();
             } else if (evento.getTipo() == TipoEventoJuego.PARTIDA_PERDIDA) {
                 derrota = true;

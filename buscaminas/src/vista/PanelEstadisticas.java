@@ -83,7 +83,9 @@ public class PanelEstadisticas extends JPanel implements IObserver {
             } else if (evento.getTipo() == TipoEventoJuego.PARTIDA_REINICIADA) {
                 lblTiempo.setText("Tiempo: 00:00");
                 lblEstado.setText(formatearEstado("Listo"));
-            } else if (evento.getMensaje() != null) {
+            } else if (evento.getMensaje() != null
+                    && !(evento.getTipo() == TipoEventoJuego.ENERGIA_ACTUALIZADA
+                    && "Energia consumida".equals(evento.getMensaje()))) {
                 lblEstado.setText(formatearEstado(evento.getMensaje()));
             }
         });
