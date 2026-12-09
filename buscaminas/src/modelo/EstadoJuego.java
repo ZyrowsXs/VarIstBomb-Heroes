@@ -5,5 +5,5 @@ public enum EstadoJuego {
     EN_PROGRESO,
     VICTORIA,
     DERROTA,
-    PAUSADO  
+    PAUSADO
 }

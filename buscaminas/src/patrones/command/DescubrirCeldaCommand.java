@@ -1,14 +1,9 @@
 package patrones.command;
 
-import java.util.Collections;
-import java.util.List;
 import modelo.Celda;
-import modelo.EstadoJuego;
 import modelo.JuegoModelo;
+import java.util.List;
 
-/**
- * Comando reversible para descubrir una celda en el tablero.
- */
 public class DescubrirCeldaCommand implements ICommand {
     private final JuegoModelo modelo;
     private final int fila;
@@ -20,7 +15,6 @@ public class DescubrirCeldaCommand implements ICommand {
         this.modelo = modelo;
         this.fila = fila;
         this.col = col;
-        this.celdasAfectadas = Collections.emptyList();
     }
 
     @Override
@@ -28,7 +22,7 @@ public class DescubrirCeldaCommand implements ICommand {
         int energiaAntes = modelo.getHeroe().getEnergiaActual();
         this.celdasAfectadas = modelo.descubrirCelda(fila, col);
         int energiaDespues = modelo.getHeroe().getEnergiaActual();
-        this.energiaGanada = Math.max(0,energiaDespues-energiaAntes);
+        this.energiaGanada = Math.max(0, energiaDespues - energiaAntes);
     }
 
     @Override
@@ -38,6 +32,6 @@ public class DescubrirCeldaCommand implements ICommand {
 
     @Override
     public String getDescripcion() {
-        return "Descubrir celda (" + fila + "," + col + ")";
+        return "Descubrir (" + fila + ", " + col + ")";
     }
 }
