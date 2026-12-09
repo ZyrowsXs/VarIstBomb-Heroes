@@ -1,82 +1,41 @@
 package patrones.strategy;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
 import modelo.Celda;
 import modelo.Heroe;
 import modelo.ResultadoPoder;
 import modelo.Tablero;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
-/**
- * Poder del Ingeniero: revela hasta 3 celdas seguras ocultas sin detonar minas.
- */
 public class PoderPerforacionIngeniero implements IPoderStrategy {
-    private static final int COSTO_ENERGIA = 50;
-    private static final int MAX_CELDAS = 3;
-
     @Override
-    public ResultadoPoder ejecutar(Tablero tablero, int fila, int col, Heroe heroe) {
-        if (tablero == null) {
-            return new ResultadoPoder(false, "Tablero inválido.", Collections.emptyList(), 0);
-        }
-        Set<Celda> celdasAfectadas = new LinkedHashSet<>();
-        int acciones = 0;
-        // Priorizar vecindad 3x3 alrededor de (fila, col)
-        for (int df = -1; df <= 1 && acciones < MAX_CELDAS; df++) {
-            for (int dc = -1; dc <= 1 && acciones < MAX_CELDAS; dc++) {
-                int nf = fila + df;
-                int nc = col + dc;
-                if (tablero.esCoordenadaValida(nf, nc)
-                        && intentarRevelarSegura(tablero, tablero.getCelda(nf, nc), celdasAfectadas)) {
-                    acciones++;
+    public ResultadoPoder ejecutar(Tablero t, int f, int c, Heroe h) {
+        List<Celda> candidatas = new ArrayList<>();
+        for (int r = 0; r < t.getFilas(); r++) {
+            for (int col = 0; col < t.getColumnas(); col++) {
+                Celda celda = t.getCelda(r, col);
+                if (!celda.estaRevelada() && !celda.esMina() && !celda.tieneBandera()) {
+                    candidatas.add(celda);
                 }
             }
         }
-        // Completar hasta 3 acciones seguras en el resto del tablero si hace falta
-        for (int f = 0; f < tablero.getFilas() && acciones < MAX_CELDAS; f++) {
-            for (int c = 0; c < tablero.getColumnas() && acciones < MAX_CELDAS; c++) {
-                if (intentarRevelarSegura(tablero, tablero.getCelda(f, c), celdasAfectadas)) {
-                    acciones++;
-                }
-            }
+        if (candidatas.isEmpty()) {
+            return new ResultadoPoder(false, "No quedan celdas seguras por descubrir.", Collections.emptyList(), 0);
         }
-        if (celdasAfectadas.isEmpty()) {
-            return new ResultadoPoder(false, "No hay celdas seguras ocultas disponibles.", Collections.emptyList(), 0);
+        Collections.shuffle(candidatas);
+        int limite = Math.min(3, candidatas.size());
+        List<Celda> reveladas = new ArrayList<>();
+        for (int i = 0; i < limite; i++) {
+            Celda elegida = candidatas.get(i);
+            reveladas.addAll(t.descubrirEnCascada(elegida.getFila(), elegida.getColumna()));
         }
-        return new ResultadoPoder(
-                true,
-                "Perforación completada: " + celdasAfectadas.size() + " celda(s) segura(s) revelada(s).",
-                new ArrayList<>(celdasAfectadas),
-                COSTO_ENERGIA
-        );
+        return new ResultadoPoder(true,
+                "Safe Sweep despejo " + reveladas.size() + " celda(s) segura(s).",
+                reveladas, getCostoEnergia());
     }
 
-    private boolean intentarRevelarSegura(Tablero tablero, Celda celda, Set<Celda> celdasAfectadas) {
-        if (celda != null && !celda.esMina() && !celda.estaRevelada() && !celda.tieneBandera()) {
-            List<Celda> reveladas = tablero.descubrirEnCascada(celda.getFila(), celda.getColumna());
-            if (!reveladas.isEmpty()) {
-                celdasAfectadas.addAll(reveladas);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    @Override
-    public String getNombre() {
-        return "Perforación Segura";
-    }
-
-    @Override
-    public String getDescripcion() {
-        return "Revela hasta 3 celdas seguras ocultas sin riesgo de detonar minas.";
-    }
-
-    @Override
-    public int getCostoEnergia() {
-        return COSTO_ENERGIA;
-    }
+    @Override public String getNombre() { return "Perforacion Guiada (Safe Sweep)"; }
+    @Override public String getDescripcion() { return "Descubre automaticamente hasta 3 celdas seguras."; }
+    @Override public int getCostoEnergia() { return 50; }
 }

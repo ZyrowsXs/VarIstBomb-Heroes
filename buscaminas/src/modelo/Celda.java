@@ -2,9 +2,10 @@ package modelo;
 
 import java.io.Serializable;
 
-public class Celda implements Serializable{
+public class Celda implements Serializable {
     private static final long serialVersionUID = 1L;
-    public enum Marca{
+
+    public enum Marca {
         NINGUNA,
         BANDERA,
         INTERROGACION
@@ -18,8 +19,7 @@ public class Celda implements Serializable{
     private int minasAdyacentes;
     private boolean desactivada;
 
-    public Celda(int fila, int columna)
-    {
+    public Celda(int fila, int columna) {
         this.fila = fila;
         this.columna = columna;
         this.esMina = false;
@@ -29,49 +29,39 @@ public class Celda implements Serializable{
         this.desactivada = false;
     }
 
-    public boolean revelar()
-    {
-        if(!this.revelada && this.marca != Marca.BANDERA)
-        {
-            this.revelada = true;
-            this.marca = Marca.NINGUNA;
+    public boolean revelar() {
+        if (!revelada && marca != Marca.BANDERA) {
+            revelada = true;
+            marca = Marca.NINGUNA;
             return true;
         }
         return false;
     }
 
-    public void ocultar()
-    {
-        this.revelada = false;
+    public void ocultar() {
+        revelada = false;
     }
 
-    public void alternarMarca()
-    {
-        if (revelada)
-        {
+    public void alternarMarca() {
+        if (revelada) {
             return;
         }
-        else{
-            switch (marca) {
-                case NINGUNA -> marca = Marca.BANDERA;
-                case BANDERA -> marca = Marca.INTERROGACION;
-                case INTERROGACION -> marca = Marca.NINGUNA;
-            }
+        switch (marca) {
+            case NINGUNA -> marca = Marca.BANDERA;
+            case BANDERA -> marca = Marca.INTERROGACION;
+            case INTERROGACION -> marca = Marca.NINGUNA;
         }
     }
 
-    public void desactivarMina()
-    {
-        if(this.esMina)
-        {
-            this.esMina = false;
-            this.desactivada = true;
+    public void desactivarMina() {
+        if (esMina) {
+            esMina = false;
+            desactivada = true;
         }
     }
 
-    public void reactivarMina(){
-        if(desactivada)
-        {
+    public void reactivarMina() {
+        if (desactivada) {
             esMina = true;
             desactivada = false;
         }

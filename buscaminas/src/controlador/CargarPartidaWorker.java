@@ -1,49 +1,61 @@
 package controlador;
 
-import modelo.*;
-import patrones.command.*;
-import persistencia.*;
-import javax.swing.*;
+import persistencia.IPersistenciaDAO;
+import persistencia.RegistroRanking;
+import javax.swing.JOptionPane;
+import javax.swing.JProgressBar;
+import javax.swing.SwingWorker;
 import java.util.List;
 import java.util.function.Consumer;
 
-public class CargarPartidaWorker extends SwingWorker<PartidaDTO, Integer> {
+public class CargarPartidaWorker extends SwingWorker<List<RegistroRanking>, Integer> {
     private final IPersistenciaDAO dao;
-    private final int idPartida;
     private final JProgressBar barra;
-    private final Consumer<PartidaDTO> callback;
+    private final Consumer<List<RegistroRanking>> alFinalizar;
 
-    public CargarPartidaWorker(IPersistenciaDAO dao, int idPartida, JProgressBar barra, Consumer<PartidaDTO> callback) {
+    public CargarPartidaWorker(IPersistenciaDAO dao, JProgressBar barra,
+                               Consumer<List<RegistroRanking>> alFinalizar) {
         this.dao = dao;
-        this.idPartida = idPartida;
         this.barra = barra;
-        this.callback = callback;
+        this.alFinalizar = alFinalizar;
     }
 
     @Override
-    protected PartidaDTO doInBackground() throws Exception {
-        publish(25);
+    protected List<RegistroRanking> doInBackground() throws Exception {
+        publish(20);
         Thread.sleep(150);
         publish(60);
-        PartidaDTO dto = dao.cargarPartida(idPartida);
+        List<RegistroRanking> historial = dao.obtenerHistorialCompleto();
+        Thread.sleep(100);
         publish(100);
-        return dto;
+        return historial;
     }
 
     @Override
     protected void process(List<Integer> chunks) {
         if (barra != null && !chunks.isEmpty()) {
-            barra.setValue(chunks.get(chunks.size() - 1));
+            int ultimo = chunks.get(chunks.size() - 1);
+            barra.setValue(ultimo);
+            barra.setString("Cargando registros (" + ultimo + "%)...");
         }
     }
 
     @Override
     protected void done() {
         try {
-            PartidaDTO dto = get();
-            callback.accept(dto);
+            List<RegistroRanking> resultado = get();
+            if (barra != null) {
+                barra.setString("Carga completada (" + resultado.size() + " registros).");
+            }
+            if (alFinalizar != null) {
+                alFinalizar.accept(resultado);
+            }
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(null, "Error al cargar la partida: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            if (barra != null) {
+                barra.setString("Error en carga.");
+            }
+            JOptionPane.showMessageDialog(null, "Error al cargar historial: " + e.getMessage(),
+                    "Error de Persistencia", JOptionPane.ERROR_MESSAGE);
         }
     }
 }

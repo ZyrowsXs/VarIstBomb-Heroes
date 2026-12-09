@@ -1,0 +1,5 @@
+buscaminas/bin/
+*.class
+buscaminas.db
+buscaminas.db-*
+buscaminas_historial.dat

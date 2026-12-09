@@ -1,13 +1,11 @@
 package excepciones;
 
 public class BuscaminasException extends RuntimeException {
-    public BuscaminasException(String mensaje)
-    {
+    public BuscaminasException(String mensaje) {
         super(mensaje);
     }
-    public BuscaminasException(String mensaje, Throwable causa)
-    {
-        super(mensaje,causa);
+
+    public BuscaminasException(String mensaje, Throwable causa) {
+        super(mensaje, causa);
     }
-    
 }
