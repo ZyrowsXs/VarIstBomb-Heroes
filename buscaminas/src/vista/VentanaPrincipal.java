@@ -219,6 +219,9 @@ public class VentanaPrincipal extends JFrame implements IObserver {
                 barraCargaAsync.setString("Victoria registrada!");
             } else if (evento.getTipo() == TipoEventoJuego.PARTIDA_PERDIDA) {
                 barraCargaAsync.setString("Derrota: mina detonada.");
+            } else if (evento.getTipo() == TipoEventoJuego.PARTIDA_REINICIADA) {
+                barraCargaAsync.setValue(0);
+                barraCargaAsync.setString("Listo");
             }
         });
     }

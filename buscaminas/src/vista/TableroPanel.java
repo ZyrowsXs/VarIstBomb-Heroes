@@ -31,6 +31,8 @@ public class TableroPanel extends JPanel implements IObserver {
     private int tamIcono = 26;
     private boolean modoPoderActivo;
     private Tablero tableroActual;
+    private boolean derrota = false;
+    private Celda celdaDetonada = null;
     private BiConsumer<Integer, Integer> onClicIzquierdo;
     private BiConsumer<Integer, Integer> onClicDerecho;
 
@@ -66,6 +68,8 @@ public class TableroPanel extends JPanel implements IObserver {
 
     public void construirGrid(Tablero tablero) {
         this.tableroActual = tablero;
+        this.derrota = false;
+        this.celdaDetonada = null;
         this.filas = tablero.getFilas();
         this.columnas = tablero.getColumnas();
         int tamCelda = (columnas > 16) ? 28 : (filas > 8 || columnas > 8 ? 34 : 44);
@@ -101,14 +105,14 @@ public class TableroPanel extends JPanel implements IObserver {
 
                     @Override
                     public void mouseEntered(MouseEvent e) {
-                        if (tableroActual != null && !tableroActual.getCelda(fila, col).estaRevelada()) {
+                        if (!derrota && tableroActual != null && !tableroActual.getCelda(fila, col).estaRevelada()) {
                             btn.setBackground(GestorTema.celdaHover());
                         }
                     }
 
                     @Override
                     public void mouseExited(MouseEvent e) {
-                        if (tableroActual != null && !tableroActual.getCelda(fila, col).estaRevelada()) {
+                        if (!derrota && tableroActual != null && !tableroActual.getCelda(fila, col).estaRevelada()) {
                             btn.setBackground(GestorTema.celdaOculta());
                         }
                     }
@@ -146,6 +150,14 @@ public class TableroPanel extends JPanel implements IObserver {
                             btn.setIcon(null);
                             btn.setText("");
                         }
+                    }
+                } else if (derrota && celda.esMina()) {
+                    if (celda == celdaDetonada) {
+                        btn.setBackground(GestorTema.MINA_DETONADA);
+                        aplicarIconoOFallback(btn, GestorRecursos.EXPLOSION, "*", Color.WHITE);
+                    } else {
+                        btn.setBackground(GestorTema.celdaRevelada());
+                        aplicarIconoOFallback(btn, GestorRecursos.MINA, "*", GestorTema.minasTexto());
                     }
                 } else {
                     btn.setBackground(GestorTema.celdaOculta());
@@ -189,7 +201,17 @@ public class TableroPanel extends JPanel implements IObserver {
     public void actualizar(EventoJuego evento) {
         SwingUtilities.invokeLater(() -> {
             if (evento.getTipo() == TipoEventoJuego.PARTIDA_REINICIADA && evento.getDatos() instanceof Tablero t) {
+                derrota = false;
+                celdaDetonada = null;
                 construirGrid(t);
+            } else if (evento.getTipo() == TipoEventoJuego.DESHACER_REALIZADO) {
+                derrota = false;
+                celdaDetonada = null;
+                refrescarTablero();
+            } else if (evento.getTipo() == TipoEventoJuego.PARTIDA_PERDIDA) {
+                derrota = true;
+                celdaDetonada = (evento.getDatos() instanceof Celda c) ? c : null;
+                refrescarTablero();
             } else if (evento.getTipo() == TipoEventoJuego.PODER_ACTIVADO && evento.getDatos() instanceof ResultadoPoder rp) {
                 refrescarTablero();
                 if (rp.isEsEscaneoVisual()) {
